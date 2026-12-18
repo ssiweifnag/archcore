@@ -603,7 +603,7 @@ fly deploy
 
 ## PostgreSQL migration (staged / opt-in)
 
-The PostgreSQL foundation is being introduced in a separate upgrade branch. **The current application still reads and writes its JSON runtime stores.** Adding the driver and schema does not switch production traffic or migrate live data.
+The PostgreSQL foundation is being introduced in a separate upgrade branch. JSON remains the default; selected runtime domains can opt into PostgreSQL behind `ARCHCORE_STORAGE_DRIVER=postgres`. This branch does not switch production traffic or migrate live data.
 
 For local development, install dependencies first:
 
@@ -677,7 +677,7 @@ Run the JSON adapter contract test:
 npm run test:repository
 ```
 
-The contract test covers read/write/delete, atomic serialized concurrent updates and key validation. A real PostgreSQL integration test still requires a disposable staging database and is not claimed as passed.
+The repository contract covers read/write/delete, serialized concurrent updates and key validation. CI also provisions an ephemeral PostgreSQL 16 database and runs the PostgreSQL integration suite, including concurrent credits and concurrent history-store updates.
 
 ### Identity migration — Phase B foundation
 
@@ -704,7 +704,7 @@ npm run db:identity:staging
 
 The importer runs in one transaction, rejects duplicate normalized usernames, refuses non-staging database names, and refuses to overwrite a user row that is not an identical prior import. It does not import old stateless bearer tokens as sessions; users will need to authenticate again after a future approved auth cutover.
 
-**Runtime status:** the existing application still authenticates against the legacy JSON store. The new PostgreSQL identity repository and importer are not yet wired into login/register/admin routes. Do not enable PostgreSQL authentication in production. Route conversion, end-to-end tests and a staging restore drill are required before cutover.
+**Runtime status:** login, registration, request authentication, session revocation and selected admin identity operations now use PostgreSQL when explicitly selected. JSON remains the default. The guarded importer has not been run against production; do not enable PostgreSQL authentication in production. A staging restore drill and separate cutover approval remain required.
 
 ### Credit transaction migration — Phase C foundation
 
@@ -718,13 +718,13 @@ The PostgreSQL credit repository is available at `lib/repositories/credits-postg
 - Grant reversal is recorded and can only be applied once.
 - Balance overflow is rejected before writing.
 
-**Runtime status:** the legacy synchronous `spendCredits()`, grant routes and account routes still use JSON. The PostgreSQL credit repository is not yet wired into the live request path. Before activation, the route handlers must become async, pass stable idempotency keys, and be tested with concurrent requests against a disposable PostgreSQL database. Do not enable this adapter in production yet.
+**Runtime status:** the async runtime boundary routes balance reads, credit spending, admin grants and grant reversals to PostgreSQL when the PostgreSQL driver is selected. JSON remains the default. CI verifies concurrent spending, idempotency, overdraw rejection and grant reversal against disposable PostgreSQL 16. Production activation is still blocked pending complete data-domain migration and staging restore/reconciliation.
 
 
 ### PostgreSQL runtime authentication rollout (staged)
 
 The async runtime boundary now supports JSON (default) and PostgreSQL authentication. In PostgreSQL mode, registration creates a PostgreSQL user and initial credit account in one transaction, login issues an opaque random bearer token, only its SHA-256 hash is stored in `sessions`, and authenticated AI/search/planning/MCP routes validate the database session. Credit balance reads and spends use the transactional PostgreSQL credit repository.
 
-**This is not yet a complete production cutover.** Planning/search history, application settings and the remaining domain content stores still use JSON. The owner dashboard identity gate, user listing, account disable/enable, password reset, and credit-grant listing/creation/reversal now use PostgreSQL repositories. PostgreSQL user deletion is intentionally blocked until retention and ledger archival rules are defined. Other admin modules authenticate through PostgreSQL sessions but continue to manage their existing JSON-backed domain settings/content. Do not set `ARCHCORE_STORAGE_DRIVER=postgres` on production until the remaining admin and data domains are migrated and staging regression tests pass. PostgreSQL mode refuses startup if no owner account has been imported; it never silently seeds a JSON owner into PostgreSQL.
+**This is not yet a complete production cutover.** Planning and search history now use the async domain-store boundary and PostgreSQL `app_kv_store` in PostgreSQL mode; JSON mode remains backward compatible. Application settings (including API keys), architecture/course content, feedback, metrics and other domain stores still use JSON. The owner dashboard identity gate, user listing, account disable/enable, password reset, credit balance/spending and credit-grant listing/creation/reversal use PostgreSQL repositories. PostgreSQL user deletion is intentionally blocked until retention and ledger archival rules are defined. Other admin modules authenticate through PostgreSQL sessions but continue to manage their existing JSON-backed domain settings/content. Do not set `ARCHCORE_STORAGE_DRIVER=postgres` on production until the remaining data domains are migrated and staging regression/restore tests pass. PostgreSQL mode refuses startup if no owner account has been imported; it never silently seeds a JSON owner into PostgreSQL.
 
-The server keeps `ARCHCORE_STORAGE_DRIVER=json` as the default. To exercise PostgreSQL runtime authentication, use only the disposable CI/staging database and the explicit database safety guards documented in the migration section. No production data import or deployment is performed by these source changes.
+The server keeps `ARCHCORE_STORAGE_DRIVER=json` as the default. Run `npm run test:auth-runtime` for JSON fallback and history-domain contract checks; `npm run test:postgres` requires the explicit disposable staging/test database guards and exercises PostgreSQL runtime integration. No production data import, migration or deployment is performed by these source changes.
