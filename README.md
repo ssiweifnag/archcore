@@ -45,7 +45,7 @@ cp .env.example .env        # 編輯內容（密碼、密鑰、Port…）
 npm run start:env           # 以 node --env-file=.env 啟動
 ```
 
-**擁有者帳號**：使用者名稱固定為 `owner`，密碼取自環境變數 `ARCHCORE_OWNER_PASSWORD`，只在資料目錄尚無使用者時建立，因此**請在第一次啟動前設定**。未設定時會使用內建預設值 `owner-archcore`，並在啟動日誌印出警告——在公開部署前務必更換。
+**擁有者帳號**：使用者名稱固定為 `owner`，密碼取自環境變數 `ARCHCORE_OWNER_PASSWORD`，只在資料目錄尚無使用者時建立。正式環境第一次啟動時必須預先設定至少 12 字元且非預設值的密碼，否則服務會拒絕啟動；開發環境仍保留本機測試相容性。
 
 ---
 
