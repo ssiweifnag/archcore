@@ -11,7 +11,26 @@ process.env.NODE_ENV = "test";
 
 try {
   const runtime = await import("../lib/auth-runtime.mjs");
+  const domainStore = await import("../lib/domain-store-runtime.mjs");
   await runtime.initializeAuthRuntime();
+  await domainStore.updateDomainStore("planning_history", (store) => {
+    store.user_a = [{ id: "plan_1", title: "JSON history" }];
+    return store;
+  });
+  assert.deepEqual(await domainStore.readDomainStore("planning_history"), {
+    user_a: [{ id: "plan_1", title: "JSON history" }]
+  });
+  await Promise.all(Array.from({ length: 20 }, (_, i) =>
+    domainStore.updateDomainStore("search_history", (store) => {
+      store.user_a = [...(store.user_a || []), { id: `search_${i}` }];
+      return store;
+    })
+  ));
+  assert.equal((await domainStore.readDomainStore("search_history")).user_a.length, 20);
+  await assert.rejects(
+    () => domainStore.readDomainStore("settings"),
+    /not enabled for async migration/
+  );
   const username = `rt_${Date.now().toString().slice(-12)}`;
   const registered = await runtime.registerAccount(username, "correct horse battery", { headers: {} });
   assert.equal(registered.user.credits, 200);
@@ -33,7 +52,7 @@ try {
     () => runtime.registerAccount(username, "another password", { headers: {} }),
     (err) => err.code === "USERNAME_TAKEN"
   );
-  console.log("[auth-runtime-contract] JSON fallback registration, login, bearer auth and credit compatibility passed");
+  console.log("[auth-runtime-contract] JSON auth compatibility and async history-domain storage passed");
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }
