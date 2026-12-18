@@ -1,7 +1,7 @@
 {
   "name": "archcore",
   "version": "1.0.0",
-  "description": "ArchCore · 建築學科智能體平台 — original bilingual (zh-Hant / en) clone implementation with zero runtime dependencies",
+  "description": "ArchCore · 建築學科智能體平台 — modular Node.js application with staged PostgreSQL migration tooling",
   "type": "module",
   "private": true,
   "scripts": {
