@@ -13,14 +13,15 @@ const LOCK_KEY = BigInt("0x41524348434f5245"); // stable ArchCore advisory lock 
 
 async function main() {
   if (process.env.ARCHCORE_DB_TARGET !== "staging" ||
-      process.env.ARCHCORE_DB_CONFIRM !== "I_UNDERSTAND_STAGING_ONLY") {
-    throw new Error("Migration blocked. Set ARCHCORE_DB_TARGET=staging and ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY explicitly.");
+      process.env.ARCHCORE_DB_CONFIRM !== "I_UNDERSTAND_STAGING_ONLY" ||
+      !process.env.ARCHCORE_DB_EXPECTED_NAME) {
+    throw new Error("Migration blocked. Set ARCHCORE_DB_TARGET=staging, ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY and ARCHCORE_DB_EXPECTED_NAME explicitly.");
   }
   const client = await getPool().connect();
   let locked = false;
   try {
     const identity = await client.query("SELECT current_database() AS database");
-    if (!/(staging|test|dev)/i.test(identity.rows[0].database)) {
+    if (identity.rows[0].database !== process.env.ARCHCORE_DB_EXPECTED_NAME || !/(staging|test|dev)/i.test(identity.rows[0].database)) {
       throw new Error(`Refusing to migrate database "${identity.rows[0].database}": its name must identify a staging, test or dev database.`);
     }
     await client.query("SELECT pg_advisory_lock($1::bigint)", [LOCK_KEY.toString()]);
