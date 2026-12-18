@@ -18,7 +18,7 @@ if (identity.rows[0].database !== expected) {
 const users = createUsersRepository();
 const credits = createCreditsRepository();
 const ids = [];
-const user = (credits) => ({
+const user = () => ({
   id: `it_user_${crypto.randomUUID().replaceAll("-", "")}`,
   username: `it_${crypto.randomUUID().replaceAll("-", "").slice(0, 18)}`,
   salt: "integration-salt",
@@ -29,10 +29,22 @@ const user = (credits) => ({
 });
 
 async function create(initialCredits) {
-  const item = user(initialCredits);
+  const item = user();
   ids.push(item.id);
   await users.create(item, { initialCredits });
   return item;
+}
+
+async function addSession(userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const hash = crypto.createHash("sha256").update(token).digest("hex");
+  const id = `it_session_${crypto.randomUUID().replaceAll("-", "")}`;
+  await users.createSession({
+    id, userId, tokenHash: hash,
+    expiresAt: new Date(Date.now() + 60000).toISOString(), userAgent: "ArchCore CI"
+  });
+  assert.equal((await users.findActiveSession(hash)).user.id, userId);
+  return { id, hash };
 }
 
 try {
@@ -70,24 +82,25 @@ try {
   );
 
   const sessionUser = await create(0);
-  const sessionToken = crypto.randomBytes(32).toString("hex");
-  const sessionHash = crypto.createHash("sha256").update(sessionToken).digest("hex");
-  const sessionId = `it_session_${crypto.randomUUID().replaceAll("-", "")}`;
-  await users.createSession({
-    id: sessionId, userId: sessionUser.id, tokenHash: sessionHash,
-    expiresAt: new Date(Date.now() + 60000).toISOString(), userAgent: "ArchCore CI"
-  });
-  assert.equal((await users.findActiveSession(sessionHash)).user.id, sessionUser.id);
-  assert.equal(await users.revokeSession(sessionId), true);
-  assert.equal(await users.findActiveSession(sessionHash), null);
+  const firstSession = await addSession(sessionUser.id);
+  assert.equal(await users.revokeSession(firstSession.id), true);
+  assert.equal(await users.findActiveSession(firstSession.hash), null);
 
-  const before = await users.findById(sessionUser.id);
-  assert.equal(before.tokenVersion, 0);
-  await users.setDisabled(sessionUser.id, true);
+  const disabledSession = await addSession(sessionUser.id);
+  assert.equal(await users.setDisabled(sessionUser.id, true), true);
   const disabled = await users.findById(sessionUser.id);
   assert.equal(disabled.disabled, true);
   assert.equal(disabled.tokenVersion, 1);
-  console.log("[postgres-integration] concurrent credits, idempotency, grant reversal, sessions and revocation passed");
+  assert.equal(await users.findActiveSession(disabledSession.hash), null);
+
+  assert.equal(await users.setDisabled(sessionUser.id, false), true);
+  const passwordSession = await addSession(sessionUser.id);
+  assert.equal(await users.setPassword(sessionUser.id, "new-salt", "new-hash"), true);
+  const passwordChanged = await users.findById(sessionUser.id);
+  assert.equal(passwordChanged.tokenVersion, 3);
+  assert.equal(passwordChanged.salt, "new-salt");
+  assert.equal(await users.findActiveSession(passwordSession.hash), null);
+  console.log("[postgres-integration] concurrent credits, idempotency, grant reversal, session expiry/revocation and atomic account revocation passed");
 } finally {
   for (const id of ids) {
     await query("DELETE FROM credit_grants WHERE user_id = $1", [id]);
