@@ -48,6 +48,8 @@ jobs:
         run: npm run db:migrate
       - name: PostgreSQL integration tests
         run: npm run test:postgres
+      - name: PostgreSQL authentication contract
+        run: npm run test:auth-postgres
       - name: Repository contract
         run: npm run test:repository
       - name: Database migration safety
