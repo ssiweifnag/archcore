@@ -678,3 +678,30 @@ npm run test:repository
 ```
 
 The contract test covers read/write/delete, atomic serialized concurrent updates and key validation. A real PostgreSQL integration test still requires a disposable staging database and is not claimed as passed.
+
+### Identity migration — Phase B foundation
+
+The normalized PostgreSQL identity repository is available at `lib/repositories/users-postgres.mjs`. It supports username/ID lookup, account creation, login timestamps, disable/password changes with token-version increments, user listing, and database-backed session creation, lookup and revocation.
+
+The guarded importer `scripts/import-identity-json-to-postgres.mjs` reads only `users.json`. It preserves password salt/hash (never plaintext), role, disabled state, token version, timestamps, current credit balance and the legacy ledger snapshot. It creates one clearly labelled opening-balance ledger entry rather than inventing historical balance-after values that cannot be reconstructed from a truncated JSON ledger.
+
+Dry-run:
+
+```bash
+npm run db:identity:dry-run
+```
+
+Staging apply (requires the general database guards and the additional identity-import guards):
+
+```bash
+ARCHCORE_DB_TARGET=staging \
+ARCHCORE_DB_EXPECTED_NAME=archcore_staging \
+ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+ARCHCORE_IDENTITY_IMPORT_TARGET=staging \
+ARCHCORE_IDENTITY_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+npm run db:identity:staging
+```
+
+The importer runs in one transaction, rejects duplicate normalized usernames, refuses non-staging database names, and refuses to overwrite a user row that is not an identical prior import. It does not import old stateless bearer tokens as sessions; users will need to authenticate again after a future approved auth cutover.
+
+**Runtime status:** the existing application still authenticates against the legacy JSON store. The new PostgreSQL identity repository and importer are not yet wired into login/register/admin routes. Do not enable PostgreSQL authentication in production. Route conversion, end-to-end tests and a staging restore drill are required before cutover.
