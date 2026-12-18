@@ -101,6 +101,27 @@ try {
     (err) => err.code === "INVALID_CREDENTIALS"
   );
 
+  const owner = { ...user(), role: "owner" };
+  ids.push(owner.id);
+  await users.create(owner, { initialCredits: 0 });
+  const adminView = await authRuntime.adminListUsersRuntime({ q: runtimeUsername });
+  assert.equal(adminView.items.some((item) => item.id === registered.user.id), true);
+  assert.equal(adminView.stats.owners >= 1, true);
+  const adminDisabled = await authRuntime.adminSetDisabledRuntime(registered.user.id, true, owner);
+  assert.equal(adminDisabled.disabled, true);
+  await assert.rejects(
+    () => authRuntime.requireUserRuntime({ headers: { authorization: `Bearer ${registered.token}` } }),
+    (err) => err.code === "UNAUTHORIZED"
+  );
+  assert.equal(await authRuntime.adminSetDisabledRuntime(registered.user.id, false, owner).then((x) => x.disabled), false);
+  const passwordReset = await authRuntime.adminSetPasswordRuntime(registered.user.id, "new secure password", owner);
+  assert.equal(passwordReset.item.username, runtimeUsername);
+  assert.equal(passwordReset.token, null);
+  const afterReset = await authRuntime.loginAccount(runtimeUsername, "new secure password", { headers: {} });
+  assert.equal((await authRuntime.requireUserRuntime({
+    headers: { authorization: `Bearer ${afterReset.token}` }
+  })).id, registered.user.id);
+
   const sessionUser = await create(0);
   const firstSession = await addSession(sessionUser.id);
   assert.equal(await users.revokeSession(firstSession.id), true);
@@ -120,7 +141,7 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] concurrent credits, idempotency, grant reversal, session expiry/revocation and atomic account revocation passed");
+  console.log("[postgres-integration] runtime registration/login, admin identity operations, concurrent credits, idempotency, grant reversal and atomic session revocation passed");
 } finally {
   for (const id of ids) {
     await query("DELETE FROM credit_grants WHERE user_id = $1", [id]);
