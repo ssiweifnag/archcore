@@ -1,0 +1,131 @@
+/* 知築經緯 · ArchWeave workspace — FCU School of Architecture (graph, courses, programmes, faculty, introductions) */
+/* Shell: masthead, stat strip, tabs */
+.aw-head-col{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:16px;}
+.aw-head-main{min-width:0;}
+.aw-head-main h1{font-size:clamp(1.7rem,2.6vw + 1rem,2.6rem);line-height:1.15;}
+.aw-head-main .lead{max-width:76ch;color:var(--text-700);}
+.aw-tiles-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;}
+.aw-tiles-strip .aw-tile{min-width:0;border-left:3px solid var(--cobalt-500);}
+.aw-tabs{align-self:flex-start;max-width:100%;}
+.aw-panels{min-width:0;}
+.aw-panel[hidden]{display:none;}
+/* Shared bits for the new tabs */
+.aw-chip-row{flex-wrap:wrap;gap:6px;}
+.aw-scope{width:auto;max-width:230px;}
+.aw-chat-scope{margin:-4px 0 10px;}
+.aw-detail-intro{margin:8px 0;color:var(--text-700);font-size:.92rem;}
+.aw-intro-preview p{margin:0 0 6px;font-size:.88rem;color:var(--text-700);}
+.link-ext{display:inline-flex;align-items:center;font-size:.84rem;font-weight:600;color:var(--cobalt-600);text-decoration:none;white-space:nowrap;}
+.link-ext:hover{text-decoration:underline;text-underline-offset:2px;}
+.gchip.is-empty{opacity:.38;}
+.aw-chat .msg-extra{flex-wrap:wrap;}
+/* Courses tab */
+.awc-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start;}
+.awc-main,.awc-detail{min-width:0;}
+.awc-detail{position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);overflow-y:auto;}
+.awc-progs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.awc-prog b{font-weight:600;opacity:.7;font-size:.72rem;}
+.awc-detail .aw-detail-actions{margin-top:14px;}
+.awc-count{white-space:nowrap;}
+/* Programmes tab */
+.awp-wrap{display:flex;flex-direction:column;gap:14px;}
+.awp-progs{display:flex;flex-wrap:wrap;gap:6px;}
+.awp-prog b{font-weight:600;opacity:.7;font-size:.72rem;}
+.awp-card{min-width:0;}
+.awp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px;}
+.awp-head>div:first-child{min-width:0;}
+.awp-name{font-family:var(--font-serif);font-size:clamp(1.4rem,1.2vw + 1rem,1.9rem);line-height:1.2;margin:0 0 2px;color:var(--ink-900);}
+.awp-intro{margin:0 0 6px;font-size:.96rem;color:var(--text-700);max-width:82ch;}
+.awp-sec{margin-top:14px;min-width:0;}
+.awp-bullets{margin:0;padding-left:1.15em;display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--text-700);}
+.awp-bullets li::marker{color:var(--cobalt-500);}
+.awp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:8px;margin:6px 0 4px;}
+.awp-stat{background:var(--paper-100);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;min-width:0;}
+.awp-stat .v{font-family:var(--font-serif);font-size:1.22rem;line-height:1.2;color:var(--ink-900);font-variant-numeric:tabular-nums;}
+.awp-stat .l{font-size:.72rem;color:var(--text-500);margin-top:2px;}
+.awp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px;align-items:start;}
+.awp-grid .kv{margin-top:2px;}
+.awp-note{margin:8px 0 0;padding:10px 14px;border-radius:var(--radius-sm);border:1px solid rgba(163,95,12,.3);border-left:3px solid var(--warn);background:var(--warn-bg);color:#7a4708;font-size:.86rem;}
+.awp-list{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:8px;}
+.awp-list li p{margin:2px 0 0;}
+.awp-item-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.awp-foots{display:flex;flex-direction:column;gap:6px;}
+.awp-foot{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper-100);}
+.awp-foot>summary{cursor:pointer;padding:8px 12px;font-size:.86rem;font-weight:600;color:var(--text-900);}
+.awp-foot[open]>summary{border-bottom:1px solid var(--line);}
+.awp-foot-body{padding:8px 12px 4px;}
+.awp-foot-body p{margin:0 0 8px;font-size:.84rem;color:var(--text-700);line-height:1.6;}
+/* Faculty tab */
+.awf-wrap{display:flex;flex-direction:column;gap:14px;}
+.awf-bar{display:flex;flex-direction:column;gap:10px;}
+.awf-bar-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.awf-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.awf-search{flex:1 1 240px;width:auto;min-width:0;}
+.awf-job{width:auto;flex:0 1 200px;max-width:100%;}
+.awf-layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:18px;align-items:start;}
+.awf-list{display:flex;flex-direction:column;gap:6px;max-height:74vh;overflow-y:auto;padding:2px 4px 2px 2px;min-width:0;}
+.awf-empty{padding:24px 8px;text-align:center;}
+.awf-card{
+display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;cursor:pointer;
+padding:10px 12px;border:1px solid var(--line);border-left:3px solid transparent;border-radius:var(--radius-sm);
+background:var(--paper-50);color:var(--text-900);transition:border-color .15s var(--ease),background .15s var(--ease);
+}
+.awf-card:hover{border-color:var(--line-strong);border-left-color:var(--cobalt-300);background:var(--paper-100);}
+.awf-card.is-on{border-color:var(--cobalt-500);border-left-color:var(--cobalt-500);background:var(--accent-soft);}
+.awf-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.awf-name{font-family:var(--font-serif);font-size:1.02rem;color:var(--ink-900);}
+.awf-flag{padding:1px 7px;font-size:.68rem;flex:0 0 auto;color:var(--text-500);}
+.awf-flag.ft{background:var(--ok-bg);color:var(--ok);border-color:rgba(31,122,85,.25);}
+.awf-exp{color:var(--text-700);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.awf-edu{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
+.awf-detail,.awi-detail{min-width:0;position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);overflow-y:auto;}
+.awf-d-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px;}
+.awf-d-head>div:first-child{min-width:0;}
+.awf-d-name{font-family:var(--font-serif);font-size:clamp(1.35rem,1.1vw + 1rem,1.75rem);line-height:1.2;margin:4px 0 2px;color:var(--ink-900);}
+.awf-sec{margin-top:12px;}
+.awf-pick{margin:12px 0;}
+/* Faculty record sections */
+.awfd-sec{margin-top:16px;padding-top:4px;border-top:1px solid var(--line);}
+.awfd-head{display:flex;align-items:center;gap:6px;}
+.awfd-cnt{font-size:.7rem;font-weight:600;color:var(--cobalt-700);background:var(--accent-soft);border-radius:999px;padding:0 7px;}
+.awfd-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px;}
+.awfd-list li[hidden]{display:none;}
+.awfd-title{font-size:.88rem;font-weight:600;color:var(--text-900);line-height:1.45;overflow-wrap:anywhere;}
+.awfd-meta{margin-top:1px;line-height:1.5;overflow-wrap:anywhere;}
+.awfd-toggle{margin-top:8px;font-size:.8rem;}
+/* Introductions tab */
+.awi-wrap{display:flex;flex-direction:column;gap:14px;}
+.awi-bar{display:flex;flex-direction:column;gap:10px;}
+.awi-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.awi-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr);gap:18px;align-items:start;}
+.awi-list{display:flex;flex-direction:column;gap:4px;max-height:74vh;overflow-y:auto;padding:2px 4px 2px 2px;min-width:0;}
+.awi-item{
+display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;cursor:pointer;
+padding:8px 10px;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius-sm);
+background:transparent;color:var(--text-900);transition:background .15s var(--ease),border-color .15s var(--ease);
+}
+.awi-item:hover{background:var(--paper-100);border-color:var(--line);}
+.awi-item.is-on{background:var(--accent-soft);border-color:var(--cobalt-300);border-left-color:var(--cobalt-500);}
+.awi-num{color:var(--cobalt-600);flex:0 0 auto;font-variant-numeric:tabular-nums;}
+.awi-item-main{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.awi-item-title{font-size:.9rem;line-height:1.35;}
+.awi-sec{margin-top:14px;}
+.awi-body{display:flex;flex-direction:column;gap:8px;}
+.awi-p{margin:0;font-size:.92rem;line-height:1.7;color:var(--text-700);overflow-wrap:anywhere;}
+.awi-p[hidden]{display:none;}
+.awi-toggle{margin-top:8px;font-size:.82rem;}
+/* Responsive */
+@media (max-width:1100px){
+.awc-layout,.awf-layout,.awi-layout,.awp-grid{grid-template-columns:1fr;}
+.awc-detail,.awf-detail,.awi-detail{position:static;max-height:none;overflow:visible;}
+.awf-list,.awi-list{max-height:46vh;}
+}
+@media (max-width:640px){
+.aw-tabs{width:100%;}
+.aw-tabs .tab{flex:1 1 auto;justify-content:center;padding:7px 10px;font-size:.82rem;}
+.aw-tiles-strip{grid-template-columns:repeat(2,minmax(0,1fr));}
+.awf-search,.awf-job{flex-basis:100%;width:100%;}
+.awf-list,.awi-list{max-height:52vh;}
+.awp-head .aw-detail-actions{width:100%;}
+.awf-d-head .aw-detail-actions{width:100%;}
+}

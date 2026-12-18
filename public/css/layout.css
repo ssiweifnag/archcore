@@ -1,0 +1,98 @@
+/* Top navigation · navy bar with vermilion datum line */
+.topbar{
+position:sticky;top:0;z-index:50;
+height:var(--nav-h);
+background:rgba(8,25,44,.94);
+backdrop-filter:blur(10px);
+-webkit-backdrop-filter:blur(10px);
+border-top:3px solid var(--vermilion);
+border-bottom:1px solid var(--line-dark);
+color:#e6edf8;
+}
+.topbar-inner{
+height:100%;
+width:min(100% - 32px,1320px);
+margin-inline:auto;
+display:flex;align-items:center;gap:22px;
+}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:0 0 auto;}
+.brand:hover{text-decoration:none;}
+.brand-mark{width:32px;height:32px;display:block;}
+.brand-name{font-family:var(--font-serif);font-weight:700;font-size:1.18rem;letter-spacing:.06em;color:#f3f6fb;line-height:1;}
+.brand-sub{display:block;font-family:var(--font-mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(195,212,251,.72);margin-top:4px;}
+.nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-link{
+position:relative;display:inline-flex;align-items:center;gap:7px;
+padding:8px 12px;border-radius:var(--radius-sm);white-space:nowrap;
+color:rgba(224,234,250,.76);font-size:.92rem;text-decoration:none;
+transition:color .18s var(--ease),background .18s var(--ease);
+}
+.nav-link:hover{color:#fff;background:rgba(var(--accent-light-rgb),.12);text-decoration:none;}
+.nav-link.active{color:#fff;font-weight:600;}
+.nav-link.active::after{content:"";position:absolute;left:12px;right:12px;bottom:1px;height:2px;background:var(--vermilion-300);}
+.nav-sep{width:1px;height:20px;background:var(--line-dark);margin:0 6px;flex:0 0 auto;}
+.nav-dot{width:6px;height:6px;border-radius:1px;background:var(--vermilion-300);flex:0 0 auto;}
+.nav-dot.d2{background:var(--cobalt-300);}
+.nav-dot.d3{background:#4fd6ab;}
+.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;}
+.lang-toggle{display:inline-flex;border:1px solid var(--line-dark-strong);border-radius:var(--radius-sm);padding:2px;background:rgba(255,255,255,.03);}
+.lang-toggle button{
+border:0;background:transparent;color:rgba(224,234,250,.72);font-family:var(--font-mono);font-size:.72rem;padding:4px 9px;border-radius:2px;letter-spacing:.06em;
+transition:background .18s var(--ease),color .18s var(--ease);
+}
+.lang-toggle button:hover{color:#fff;}
+.lang-toggle button.on{background:#f3f6fb;color:var(--ink-900);font-weight:700;}
+.chip-credits{
+display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--radius-sm);
+background:rgba(var(--accent-rgb),.26);border:1px solid rgba(var(--accent-light-rgb),.42);color:var(--cobalt-200);
+font-size:.8rem;white-space:nowrap;
+}
+.chip-credits b{color:#fff;font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.user-menu{display:inline-flex;align-items:center;gap:6px;color:rgba(224,234,250,.88);font-size:.86rem;}
+.user-menu .avatar{width:26px;height:26px;border-radius:var(--radius-sm);background:var(--vermilion);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.78rem;}
+.btn-nav-ghost{
+border:1px solid rgba(214,226,250,.42);background:transparent;color:#f3f6fb;
+padding:6px 14px;border-radius:var(--radius-sm);font-size:.85rem;text-decoration:none;white-space:nowrap;
+transition:background .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease);
+}
+.btn-nav-ghost:hover{background:#f3f6fb;color:var(--ink-900);border-color:#f3f6fb;text-decoration:none;}
+.icon-btn{border:0;background:transparent;color:rgba(224,234,250,.68);padding:6px;border-radius:var(--radius-sm);display:inline-grid;place-items:center;}
+.icon-btn:hover,.icon-btn.active{color:#fff;background:rgba(var(--accent-light-rgb),.14);}
+/* Main & footer */
+/* Reserve at least one viewport of height so the footer never peeks into the first screen while a lazy view chunk or its data is still loading — without this the footer shifts down when the view renders (layout shift / CLS). */
+.view{flex:1 0 auto;min-height:calc(100vh - var(--nav-h));outline:none;}
+.container{width:min(100% - 40px,var(--maxw));margin-inline:auto;}
+.container-wide{width:min(100% - 32px,1360px);margin-inline:auto;}
+.page{padding:30px 0 56px;}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px;}
+.page-head h1{margin-bottom:4px;}
+.page-head .kicker{margin-bottom:6px;}
+.kicker{
+display:inline-flex;align-items:center;gap:8px;
+font-family:var(--font-mono);font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--vermilion-600);
+}
+.kicker::before{content:"";width:7px;height:7px;background:currentColor;flex:0 0 auto;}
+.lead{font-size:1.06rem;color:var(--text-700);max-width:62ch;}
+.footer{background:var(--ink-950);color:rgba(214,226,250,.66);border-top:2px solid var(--cobalt-500);margin-top:auto;}
+.footer-inner{width:min(100% - 40px,var(--maxw));margin-inline:auto;padding:38px 0 26px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px;}
+.footer h2{color:var(--cobalt-300);font-family:var(--font-mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;}
+.footer a{color:rgba(214,226,250,.74);display:block;padding:3px 0;font-size:.9rem;}
+.footer a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px;}
+.footer-brand{font-family:var(--font-serif);font-size:1.3rem;color:#f3f6fb;letter-spacing:.08em;margin-bottom:8px;}
+.footer p{font-size:.88rem;line-height:1.7;max-width:38ch;}
+.footer-bottom{border-top:1px solid rgba(214,226,250,.12);padding:16px 0 22px;font-size:.8rem;color:rgba(214,226,250,.56);}
+.footer-bottom .container{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+/* Landing page styles live in css/landing.css. */
+@media (max-width:1024px){
+.footer-inner{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:860px){
+.brand-sub{display:none;}
+.topbar-inner{gap:12px;}
+.user-menu .uname{display:none;}
+}
+@media (max-width:600px){
+.footer-inner{grid-template-columns:1fr;}
+.container,.container-wide{width:min(100% - 28px,var(--maxw));}
+}

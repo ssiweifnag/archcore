@@ -1,0 +1,35 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploy: push this repository to GitHub, then "New +" → "Blueprint" and pick the repo.
+# Note: the free plan has an ephemeral filesystem, so runtime data resets on redeploy.
+# For durable data, attach a persistent disk mounted at /var/data and set
+# ARCHCORE_DATA_DIR=/var/data.
+services:
+  - type: web
+    name: archcore
+    runtime: node
+    plan: free
+    buildCommand: "echo 'zero dependencies — no build step'"
+    startCommand: "node server.mjs"
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: ARCHCORE_DATA_DIR
+        value: /opt/render/project/src/data/runtime
+      - key: ARCHCORE_OWNER_PASSWORD
+        sync: false
+      - key: ARCHCORE_SECRET
+        generateValue: true
+      - key: ARCHCORE_AUTO_CASES
+        value: "on"
+      - key: ARCHCORE_AUTO_CASE_INTERVAL_MIN
+        value: "1440"
+      - key: ARCHCORE_TRUST_PROXY
+        value: "1"
+      # Optional NVIDIA models (leave NVIDIA_API_KEY empty to stay on the local engines).
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: ARCHCORE_NVIDIA_MODEL
+        value: "meta/llama-3.3-70b-instruct"

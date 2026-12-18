@@ -1,0 +1,35 @@
+# ArchCore — one-command local / self-hosted deployment.
+#   docker compose up -d --build
+# Values are read from a local .env file if present (see .env.example).
+services:
+  archcore:
+    build: .
+    image: archcore:latest
+    container_name: archcore
+    ports:
+      - "${PORT:-4173}:4173"
+    environment:
+      PORT: 4173
+      HOST: 0.0.0.0
+      ARCHCORE_DATA_DIR: /data
+      ARCHCORE_OWNER_PASSWORD: ${ARCHCORE_OWNER_PASSWORD:-}
+      ARCHCORE_SECRET: ${ARCHCORE_SECRET:-}
+      ARCHCORE_AUTO_CASES: ${ARCHCORE_AUTO_CASES:-on}
+      ARCHCORE_AUTO_CASE_INTERVAL_MIN: ${ARCHCORE_AUTO_CASE_INTERVAL_MIN:-1440}
+      ARCHCORE_TRUST_PROXY: ${ARCHCORE_TRUST_PROXY:-0}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      ARCHCORE_NVIDIA_MODEL: ${ARCHCORE_NVIDIA_MODEL:-meta/llama-3.3-70b-instruct}
+      ARCHCORE_AI_ENABLED: ${ARCHCORE_AI_ENABLED:-auto}
+    volumes:
+      - archcore-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  archcore-data:

@@ -1,0 +1,42 @@
+# Fly.io config — change `app` to a globally unique name, then:
+#   fly launch --no-deploy   (accept the existing fly.toml)
+#   fly volumes create archcore_data --size 1
+#   fly secrets set ARCHCORE_OWNER_PASSWORD=... ARCHCORE_SECRET=$(openssl rand -hex 32)
+#   (optional NVIDIA models) fly secrets set NVIDIA_API_KEY=nvapi-...
+#   fly deploy
+app = "archcore-demo"
+primary_region = "nrt"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "4173"
+  HOST = "0.0.0.0"
+  ARCHCORE_DATA_DIR = "/data"
+  ARCHCORE_AUTO_CASES = "on"
+  ARCHCORE_AUTO_CASE_INTERVAL_MIN = "1440"
+  ARCHCORE_TRUST_PROXY = "1"
+  ARCHCORE_NVIDIA_MODEL = "meta/llama-3.3-70b-instruct"
+
+[http_service]
+  internal_port = 4173
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/healthz"
+
+[mounts]
+  source = "archcore_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,24 @@
+{
+  "name": "archcore",
+  "version": "1.0.0",
+  "description": "ArchCore · 建築學科智能體平台 — original bilingual (zh-Hant / en) clone implementation with zero runtime dependencies",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "start:env": "node --env-file=.env server.mjs",
+    "test": "node tests/smoke-autocases.mjs",
+    "test:api": "node tests/smoke-api.mjs",
+    "test:planning": "node tests/smoke-planning.mjs",
+    "test:nvidia": "node tests/smoke-nvidia.mjs",
+    "test:admin": "node tests/smoke-admin-console.mjs",
+    "test:observability": "node tests/smoke-observability.mjs",
+    "test:i18n": "node tests/smoke-i18n.mjs",
+    "test:credits-mcp": "node tests/smoke-credits-mcp.mjs",
+    "perf:budget": "node scripts/perf-budget.mjs",
+    "perf:lighthouse": "npx --yes @lhci/cli@0.17.0 autorun --config=./lighthouserc.json"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

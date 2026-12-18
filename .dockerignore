@@ -1,0 +1,17 @@
+# Local runtime data and secrets must never enter the image
+data/runtime
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+node_modules
+tests
+*.log
+.claude
+.impeccable
+.lighthouseci
+.playwright-mcp
+Dockerfile
+docker-compose.yml
+README.md

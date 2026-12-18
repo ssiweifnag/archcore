@@ -1,0 +1,119 @@
+// Streaming planning smoke test. Usage: node tests/smoke-planning.mjs [baseUrl]
+
+const B = process.argv[2] || process.env.ARCHCORE_URL || "http://localhost:4173";
+let failed = 0;
+const check = (label, cond, extra = "") => {
+  if (cond) console.log("  ok  ", label);
+  else { failed += 1; console.log("  FAIL", label, extra); }
+};
+
+const uname = "plan_" + Math.random().toString(36).slice(2, 8);
+let r = await fetch(B + "/api/legacy/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: uname, password: "secret123" }) });
+const { token } = await r.json();
+
+async function stream(body, expectStatus = 200) {
+  const res = await fetch(B + "/api/legacy/planning/generate_stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(body)
+  });
+  if (res.status !== expectStatus) return { status: res.status, events: [], raw: await res.text() };
+  const text = await res.text();
+  const events = text.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  return { status: res.status, events, raw: text };
+}
+
+// 1) new
+let s = await stream({ prompt: "設計一個現代化的圖書館，要求節能環保", lang: "zh", mode: "new" });
+const names = s.events.map((e) => e.event);
+check("new: status 200", s.status === 200);
+check("new: event sequence", names[0] === "start" && names.includes("design_points") && names.includes("keywords") && names.includes("cases") && names.includes("document") && names.at(-1) === "done", names.join(","));
+const doc = s.events.find((e) => e.event === "document")?.markdown || "";
+check("new: 6 sections", ["# 1. 設計要點分析", "# 2. 關鍵詞", "# 3. 參考案例連結", "# 4. 相關案例詳情", "# 5. 項目企劃", "# 6. 案例圖片集"].every((h) => doc.includes(h)));
+check("new: gallery images", (doc.match(/!\[[^\]]*\]\(\/api\/legacy\/cases\/[^)]+\)/g) || []).length >= 3);
+const done1 = s.events.at(-1);
+let bal = 200;
+check("new: registration bonus is 200 credits", bal === 200 && done1.cost === 10 && done1.credits === bal - 10, JSON.stringify({ c: done1.credits, cost: done1.cost }));
+bal -= done1.cost;
+console.log("        cases:", (done1.cases || []).map((c) => `${c.project_name}:${c.similarity}`).join(" | "));
+
+// concept drawings (section 7 + deterministic SVG figures)
+const drawEv = s.events.find((e) => e.event === "drawings");
+const figs = (drawEv && drawEv.figures) || [];
+check("new: drawings event carries 5 figures in order", figs.map((f) => f.type).join(",") === "site,plan,section,elevation,axon" && figs.every((f) => f.no && f.title && f.caption && f.url.startsWith("/api/legacy/planning/figure.svg?")), JSON.stringify(figs.map((f) => f.type)));
+check("new: doc includes section 7 with all figures", doc.includes("# 7. 專案概念圖") && figs.every((f) => doc.includes(`![${f.title}](${f.url})`)));
+check("new: done event carries drawings", Array.isArray(done1.drawings) && done1.drawings.length === 5);
+const drawStages = s.events.filter((e) => e.event === "stage" && e.step === "drawings").map((e) => e.status);
+check("new: drawings stage ran between document and gallery", drawStages.join(",") === "running,done" && names.indexOf("drawings") > names.indexOf("document") && names.indexOf("drawings") < names.indexOf("gallery"), drawStages.join(","));
+let figsOk = true;
+let figDetail = "";
+const figBodies = [];
+for (const f of figs) {
+  const fr = await fetch(B + f.url);
+  const body = await fr.text();
+  figBodies.push(body);
+  const good = fr.status === 200 && (fr.headers.get("content-type") || "").includes("image/svg+xml") && body.startsWith("<svg") && body.includes("</svg>") && !/NaN|undefined|null/.test(body) && (fr.headers.get("cache-control") || "").includes("max-age=86400");
+  if (!good) { figsOk = false; figDetail = `${f.type}:${fr.status}:${fr.headers.get("content-type")}:${body.length}`; break; }
+}
+check("figures: all 5 SVGs served, cached, free of NaN/undefined", figsOk, figDetail);
+const again = await (await fetch(B + figs[0].url)).text();
+check("figures: deterministic output for same URL", again === figBodies[0] && again.length > 2000, String(again.length));
+const other = await fetch(B + figs[0].url.replace(/seed=\d+/, "seed=987654"));
+const otherBody = await other.text();
+check("figures: seed changes the drawing", other.status === 200 && otherBody !== figBodies[0]);
+const badFig = await fetch(B + "/api/legacy/planning/figure.svg?type=floor");
+const badFigData = await badFig.json().catch(() => ({}));
+check("figures: unknown type → 400 INVALID_FIGURE_TYPE", badFig.status === 400 && badFigData.error === "INVALID_FIGURE_TYPE", String(badFig.status));
+const ragFig = await fetch(B + "/api/rag/planning/figure.svg?type=axon&lang=en");
+const ragFigBody = await ragFig.text();
+check("figures: rag alias serves English axon 3D drawing", ragFig.status === 200 && ragFigBody.includes("Axonometric 3D") && ragFigBody.includes("A-05"), String(ragFig.status));
+const previous = { prompt: done1.prompt, keywords: done1.keywords, cases: done1.cases, document: doc };
+
+// 2) ask
+s = await stream({ mode: "ask", instruction: "如何進一步提升節能效果？", previous, lang: "zh" });
+const reply = s.events.find((e) => e.event === "reply")?.markdown || "";
+check("ask: reply returned", reply.includes("節能") && reply.includes("### 回覆"), reply.slice(0, 80));
+check("ask: deltas streamed", s.events.filter((e) => e.event === "reply_delta").length >= 2);
+check("ask: credits deducted", s.events.at(-1).cost === 4 && s.events.at(-1).credits === bal - 4, JSON.stringify({ c: s.events.at(-1).credits, cost: s.events.at(-1).cost }));
+bal -= s.events.at(-1).cost;
+
+// 3) refine
+s = await stream({ mode: "refine", instruction: "補充無障礙設計與高齡友善動線", previous, lang: "zh" });
+const doc2 = s.events.find((e) => e.event === "document")?.markdown || "";
+check("refine: revision note in doc", doc2.includes("深化修訂方向") && doc2.includes("無障礙設計"));
+check("refine: doc keeps section 7 drawings", doc2.includes("# 7. 專案概念圖") && (doc2.match(/figure\.svg\?type=/g) || []).length === 5, String((doc2.match(/figure\.svg\?type=/g) || []).length));
+check("refine: credits deducted", s.events.at(-1).cost === 8 && s.events.at(-1).credits === bal - 8, JSON.stringify({ c: s.events.at(-1).credits, cost: s.events.at(-1).cost }));
+bal -= s.events.at(-1).cost;
+
+// 4) summarize
+s = await stream({ mode: "summarize", previous, lang: "zh" });
+const doc3 = s.events.find((e) => e.event === "document")?.markdown || "";
+check("summarize: concise doc", doc3.includes("精要總結版") && doc3.includes("# 5. 項目企劃"));
+const gallery3 = ((doc3.split("# 6.")[1] || "").split("# 7.")[0]).match(/!\[[^\]]*\]\(/g) || [];
+check("summarize: gallery limited to 3", gallery3.length === 3, String(gallery3.length));
+check("summarize: drawings still appended after gallery", doc3.includes("# 7. 專案概念圖") && (doc3.match(/figure\.svg\?type=/g) || []).length === 5);
+check("summarize: credits deducted", s.events.at(-1).cost === 6 && s.events.at(-1).credits === bal - 6, JSON.stringify({ c: s.events.at(-1).credits, cost: s.events.at(-1).cost }));
+bal -= s.events.at(-1).cost;
+
+// 5) English new
+s = await stream({ prompt: "Design a contemporary art museum in an old town, focusing on daylight and heritage", lang: "en", mode: "new" });
+const docEn = s.events.find((e) => e.event === "document")?.markdown || "";
+check("en: 6 sections", ["# 1. Design brief analysis", "# 2. Keywords", "# 3. Reference case links", "# 4. Related case details", "# 5. Project plan", "# 6. Case image gallery"].every((h) => docEn.includes(h)), docEn.slice(0, 200));
+console.log("        en cases:", (s.events.at(-1).cases || []).map((c) => `${c.project_name_en}:${c.similarity}`).join(" | "));
+check("en: section 7 concept drawings with English titles", docEn.includes("# 7. Concept drawings") && docEn.includes("Axonometric 3D") && docEn.includes("Site plan") && (docEn.match(/figure\.svg\?type=/g) || []).length === 5);
+check("en: drawings event figures use English titles", ((s.events.find((e) => e.event === "drawings") || {}).figures || []).every((f) => f.title === f.title_en && f.url.includes("lang=en")));
+check("en: credits deducted", s.events.at(-1).cost === 10 && s.events.at(-1).credits === bal - 10, JSON.stringify({ c: s.events.at(-1).credits, cost: s.events.at(-1).cost }));
+bal -= s.events.at(-1).cost;
+const balRes = await (await fetch(B + "/api/legacy/credits/balance", { headers: { Authorization: "Bearer " + token } })).json();
+check("balance endpoint matches running total", balRes.credits === bal && balRes.max === null, JSON.stringify({ got: balRes.credits, want: bal }));
+
+// 6) validation errors
+s = await stream({ prompt: "", mode: "new", lang: "zh" }, 400);
+check("empty prompt 400", s.status === 400);
+s = await stream({ mode: "refine", instruction: "x", previous: null, lang: "zh" }, 400);
+check("missing context 400", s.status === 400);
+const noAuth = await fetch(B + "/api/legacy/planning/generate_stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: "x" }) });
+check("unauthorized 401", noAuth.status === 401);
+
+console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll planning stream checks passed");
+process.exit(failed ? 1 : 0);
