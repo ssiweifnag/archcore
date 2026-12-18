@@ -21,7 +21,7 @@ assert.match(importer, /const APPLY = process\.argv\.includes\("--apply"\)/);
 assert.match(importer, /ARCHCORE_IMPORT_TARGET !== "staging"/);
 assert.match(importer, /process\.env\.ARCHCORE_IMPORT_TARGET\s*!==\s*"staging"/);
 assert.match(importer, /ARCHCORE_DB_EXPECTED_NAME/);
-assert.match(importer, /current_database\\(\\)/);
+assert.match(importer, /current_database\(\)/);
 assert.match(migrationRunner, /process\.env\.ARCHCORE_DB_TARGET\s*!==\s*"staging"/);
 assert.match(importer, /current_database\(\)/);
 assert.match(migrationRunner, /current_database\(\)/);
