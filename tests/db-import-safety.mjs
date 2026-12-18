@@ -16,12 +16,14 @@ const contentSchema = fs.readFileSync(path.join(ROOT, "db/migrations/0003_conten
 const legacySchema = fs.readFileSync(path.join(ROOT, "db/migrations/0001_legacy_store.sql"), "utf8");
 const dbModule = fs.readFileSync(path.join(ROOT, "lib/db/postgres.mjs"), "utf8");
 const migrationRunner = fs.readFileSync(path.join(ROOT, "scripts/db-migrate.mjs"), "utf8");
-const importerHasDbGuard = /ARCHCORE_DB_TARGET !== "staging"/.test(importer);
+const importerHasStagingGuard = /ARCHCORE_IMPORT_TARGET !== "staging"/.test(importer);
 const migrationHasDbGuard = /ARCHCORE_DB_TARGET !== "staging"/.test(migrationRunner);
 
 assert.match(importer, /const APPLY = process\.argv\.includes\("--apply"\)/);
 assert.match(importer, /ARCHCORE_IMPORT_TARGET !== "staging"/);
-assert.equal(importerHasDbGuard, true);
+assert.equal(importerHasStagingGuard, true);
+assert.match(importer, /ARCHCORE_DB_EXPECTED_NAME/);
+assert.match(importer, /current_database\\(\\)/);
 assert.equal(migrationHasDbGuard, true);
 assert.match(importer, /current_database\(\)/);
 assert.match(migrationRunner, /current_database\(\)/);
