@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const importer = fs.readFileSync(path.join(ROOT, "scripts/import-json-to-postgres.mjs"), "utf8");
 const identityImporter = fs.readFileSync(path.join(ROOT, "scripts/import-identity-json-to-postgres.mjs"), "utf8");
 const usersRepository = fs.readFileSync(path.join(ROOT, "lib/repositories/users-postgres.mjs"), "utf8");
+const creditsRepository = fs.readFileSync(path.join(ROOT, "lib/repositories/credits-postgres.mjs"), "utf8");
 const migrations = fs.readdirSync(path.join(ROOT, "db", "migrations")).sort();
 const identitySchema = fs.readFileSync(path.join(ROOT, "db/migrations/0002_identity_and_credits.sql"), "utf8");
 const contentSchema = fs.readFileSync(path.join(ROOT, "db/migrations/0003_content_projects.sql"), "utf8");
