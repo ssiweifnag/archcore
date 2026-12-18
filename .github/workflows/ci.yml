@@ -1,4 +1,5 @@
 name: ArchCore CI
+# Runs against the staged upgrade branch and disposable PostgreSQL service.
 
 on:
   push:
