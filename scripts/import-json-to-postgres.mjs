@@ -52,6 +52,10 @@ async function main() {
     return;
   }
   await withTransaction(async (client) => {
+    const identity = await client.query("SELECT current_database() AS database");
+    if (!/(staging|test|dev)/i.test(identity.rows[0].database)) {
+      throw new Error(`Refusing to import into database "${identity.rows[0].database}": its name must identify a staging, test or dev database.`);
+    }
     const existing = await client.query(
       "SELECT store_name, source_sha256 FROM app_kv_store WHERE store_name = ANY($1::text[])",
       [stores.map((item) => item.name)]
