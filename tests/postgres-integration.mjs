@@ -83,6 +83,9 @@ try {
     (err) => err.code === "GRANT_ALREADY_REVERSED"
   );
 
+  const owner = { ...user(), role: "owner" };
+  ids.push(owner.id);
+  await users.create(owner, { initialCredits: 0 });
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
 
   const runtimeUsername = `itr_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
@@ -103,9 +106,6 @@ try {
     (err) => err.code === "INVALID_CREDENTIALS"
   );
 
-  const owner = { ...user(), role: "owner" };
-  ids.push(owner.id);
-  await users.create(owner, { initialCredits: 0 });
   const adminView = await authRuntime.adminListUsersRuntime({ q: runtimeUsername });
   assert.equal(adminView.items.some((item) => item.id === registered.user.id), true);
   assert.equal(adminView.stats.owners >= 1, true);
