@@ -598,3 +598,57 @@ fly deploy
 - [ ] （選用）網路搜尋：預設免金鑰 DuckDuckGo（可切換 Wikipedia）；需要 Tavily／Brave／Serper／Bing 時於「網路搜尋」分頁或環境變數設定金鑰；用「測試搜尋」確認
 - [ ] （選用）MCP 技能：預設兩個內建技能；外掛外部 MCP 伺服器請於「MCP 技能」分頁新增 HTTPS 端點，**正式環境勿設定 `ARCHCORE_MCP_ALLOW_PRIVATE`**（避免伺服器代為連線內網）
 - [ ] （選用）設定 `ARCHCORE_METRICS_TOKEN`（或 `ARCHCORE_METRICS=off`）保護 `/metrics`；需要集中式追蹤時設定 `ARCHCORE_OTEL_ENDPOINT` 指向 OTLP/HTTP collector，容器環境可加 `ARCHCORE_LOG_FORMAT=json` 輸出 NDJSON
+
+---
+
+## PostgreSQL migration (staged / opt-in)
+
+The PostgreSQL foundation is being introduced in a separate upgrade branch. **The current application still reads and writes its JSON runtime stores.** Adding the driver and schema does not switch production traffic or migrate live data.
+
+For local development, install dependencies first:
+
+```bash
+npm install
+```
+
+Set a disposable staging database in the shell (never commit the URL):
+
+```bash
+export DATABASE_URL='postgresql://archcore:change-me@127.0.0.1:5432/archcore_staging'
+export PGSSLMODE=disable   # local-only PostgreSQL; use require for managed TLS
+npm run db:migrate
+```
+
+The migration runner uses a PostgreSQL advisory lock, applies ordered SQL files transactionally, and stores SHA-256 checksums in `schema_migrations`. Applied migration files are immutable; add a new numbered migration instead of editing an applied file.
+
+### JSON compatibility import
+
+The importer defaults to a read-only dry run. It reads `ARCHCORE_DATA_DIR`, reports per-store SHA-256 checksums, and excludes `settings.json` because that file may contain provider API keys.
+
+```bash
+npm run db:import:dry-run
+```
+
+To write into a **disposable staging database only**, explicitly set both guard variables:
+
+```bash
+ARCHCORE_IMPORT_TARGET=staging \
+ARCHCORE_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+npm run db:import:staging
+```
+
+The import stores JSON payloads in `app_kv_store` as a reversible compatibility snapshot. It does not make the application read from PostgreSQL, and it does not populate the normalized identity/credit tables. Review and reconcile counts and checksums before any later domain migration.
+
+Run the dependency-free safety contract check with:
+
+```bash
+npm run test:db-safety
+```
+
+### Current rollout boundaries
+
+- Do not set production `DATABASE_URL` or run migration/import commands against production.
+- Do not change the production Render service, persistent disk, secrets or deploy hook from this branch.
+- Do not remove JSON files or old backups during the migration window.
+- Account/session/credit repository conversion, cookie sessions, distributed rate limiting, and RAG/pgvector activation are separate implementation milestones; they are not complete merely because the initial schema exists.
+- Production cutover requires a verified backup, staging restore drill, full regression/security/concurrency tests, data reconciliation and separate approval.
