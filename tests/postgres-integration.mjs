@@ -15,6 +15,8 @@ if (identity.rows[0].database !== expected) {
   throw new Error(`Refusing integration test against "${identity.rows[0].database}"; expected "${expected}".`);
 }
 
+process.env.ARCHCORE_STORAGE_DRIVER = "postgres";
+const authRuntime = await import("../lib/auth-runtime.mjs");
 const users = createUsersRepository();
 const credits = createCreditsRepository();
 const ids = [];
@@ -79,6 +81,24 @@ try {
   await assert.rejects(
     () => credits.reverseGrant({ grantId: grant.id, actor: "ci" }),
     (err) => err.code === "GRANT_ALREADY_REVERSED"
+  );
+
+  const runtimeUsername = `it_runtime_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
+  const registered = await authRuntime.registerAccount(runtimeUsername, "correct horse battery", { headers: { "user-agent": "ArchCore PostgreSQL integration" } });
+  ids.push(registered.user.id);
+  assert.equal(registered.user.credits, 200);
+  const authenticated = await authRuntime.requireUserRuntime({
+    headers: { authorization: `Bearer ${registered.token}` }
+  });
+  assert.equal(authenticated.id, registered.user.id);
+  const loggedIn = await authRuntime.loginAccount(runtimeUsername, "correct horse battery", { headers: {} });
+  assert.equal((await authRuntime.requireUserRuntime({
+    headers: { authorization: `Bearer ${loggedIn.token}` }
+  })).id, registered.user.id);
+  assert.equal(await authRuntime.spendCreditsRuntime(registered.user, 7, "integration_auth"), 193);
+  await assert.rejects(
+    () => authRuntime.loginAccount(runtimeUsername, "incorrect password", { headers: {} }),
+    (err) => err.code === "INVALID_CREDENTIALS"
   );
 
   const sessionUser = await create(0);
