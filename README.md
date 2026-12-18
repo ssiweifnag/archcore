@@ -1,9 +1,9 @@
 # 築芯 ArchCore · 建築學科智能體平台
 # ArchCore — Architecture Discipline Agents
 
-> 零外部依賴、可自架的雙語（繁體中文／English）建築學科智能體平台。
-> A zero-dependency, self-hostable bilingual (Traditional Chinese / English) agent platform for architecture.
-> Node.js ≥ 20（開發與驗證於 v24.13.0）· 原生 JavaScript SPA · 無第三方套件、無 CDN。
+> 可自架的雙語（繁體中文／English）建築學科智能體平台；核心 HTTP／前端仍採 Node.js 原生模組，另提供選用的 PostgreSQL 遷移工具。
+> A self-hostable bilingual (Traditional Chinese / English) architecture agent platform. The core HTTP app uses native Node.js modules; optional PostgreSQL migration tooling uses the `pg` driver.
+> Node.js ≥ 20 · 原生 JavaScript SPA · 無前端框架或 CDN。
 > 內建**營運後台**：線上新增案例資料、管理對外連結、**編輯知築經緯課程內容**、設定 NVIDIA API 金鑰、**使用者管理**、**積分發放紀錄**、**系統日誌**、**備份與還原**，並以模組機制持續擴充功能（僅限 `owner`）。
 > Ships with an **owner admin console**: add case data, manage external links, edit or bulk import/export the ArchWeave curriculum, configure the NVIDIA API key, manage users, keep a credit-grant ledger, view structured system logs and create/restore backups, with a module registry for adding more admin features.
 
@@ -639,10 +639,10 @@ npm run db:import:staging
 
 The import stores JSON payloads in `app_kv_store` as a reversible compatibility snapshot. It does not make the application read from PostgreSQL, and it does not populate the normalized identity/credit tables. Review and reconcile counts and checksums before any later domain migration.
 
-Run the dependency-free safety contract check with:
+Run the database and storage safety contract checks with:
 
 ```bash
-npm run test:db-safety
+npm run test:db-safety\nnpm run test:storage-safety
 ```
 
 ### Current rollout boundaries
