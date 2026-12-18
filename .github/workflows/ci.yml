@@ -15,6 +15,26 @@ jobs:
   repository-and-safety:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: archcore
+          POSTGRES_PASSWORD: archcore-ci-password
+          POSTGRES_DB: archcore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U archcore -d archcore_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://archcore:archcore-ci-password@localhost:5432/archcore_test
+      PGSSLMODE: disable
+      ARCHCORE_DB_TARGET: staging
+      ARCHCORE_DB_EXPECTED_NAME: archcore_test
+      ARCHCORE_DB_CONFIRM: I_UNDERSTAND_STAGING_ONLY
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,6 +44,10 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Apply schema to disposable PostgreSQL
+        run: npm run db:migrate
+      - name: PostgreSQL integration tests
+        run: npm run test:postgres
       - name: Repository contract
         run: npm run test:repository
       - name: Database migration safety
