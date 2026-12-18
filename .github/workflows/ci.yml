@@ -1,6 +1,6 @@
 name: ArchCore CI
 # Runs against the staged upgrade branch and disposable PostgreSQL service.
-# Keep both JSON fallback and PostgreSQL runtime auth contracts in the gate.
+# Keep JSON fallback, PostgreSQL auth, admin and credit grant contracts in the gate.
 
 on:
   push:
