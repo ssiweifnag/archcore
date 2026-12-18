@@ -12,7 +12,7 @@ process.env.NODE_ENV = "test";
 try {
   const runtime = await import("../lib/auth-runtime.mjs");
   await runtime.initializeAuthRuntime();
-  const username = `runtime_${Date.now()}`;
+  const username = `rt_${Date.now().toString().slice(-12)}`;
   const registered = await runtime.registerAccount(username, "correct horse battery", { headers: {} });
   assert.equal(registered.user.credits, 200);
   const request = { headers: { authorization: `Bearer ${registered.token}` } };
