@@ -20,7 +20,8 @@
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:import:dry-run": "node scripts/import-json-to-postgres.mjs",
     "db:import:staging": "node scripts/import-json-to-postgres.mjs --apply",
-    "test:db-safety": "node tests/db-import-safety.mjs"
+    "test:db-safety": "node tests/db-import-safety.mjs",
+    "test:storage-safety": "node tests/storage-bootstrap-safety.mjs"
   },
   "engines": {
     "node": ">=20"
