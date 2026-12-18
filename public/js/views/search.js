@@ -101,7 +101,7 @@ addDict({
   },
   en: {
     "sr.title": "Case search",
-    "sr.kicker": "ARCHVISTA · ARCHVISTA",
+    "sr.kicker": "ARCHVISTA · Case atlas",
     "sr.h1": "Case search",
     "sr.lead": "Search the local sample library by text, image, hand-drawn sketch or a weighted combination; filter by type, material, media and date, then generate an AI summary in one click.",
     "sr.tab.text": "Text",

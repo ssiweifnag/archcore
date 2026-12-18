@@ -22,15 +22,15 @@
 /* Courses tab */
 .awc-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start;}
 .awc-main,.awc-detail{min-width:0;}
-.awc-detail{position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);overflow-y:auto;}
+.awc-detail{position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);max-height:calc(100dvh - var(--nav-h) - 24px);overflow-y:auto;}
 .awc-progs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
-.awc-prog b{font-weight:600;opacity:.7;font-size:.72rem;}
+.awc-prog b{font-weight:600;opacity:1;font-size:.72rem;}
 .awc-detail .aw-detail-actions{margin-top:14px;}
 .awc-count{white-space:nowrap;}
 /* Programmes tab */
 .awp-wrap{display:flex;flex-direction:column;gap:14px;}
 .awp-progs{display:flex;flex-wrap:wrap;gap:6px;}
-.awp-prog b{font-weight:600;opacity:.7;font-size:.72rem;}
+.awp-prog b{font-weight:600;opacity:1;font-size:.72rem;}
 .awp-card{min-width:0;}
 .awp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px;}
 .awp-head>div:first-child{min-width:0;}
@@ -63,7 +63,7 @@
 .awf-search{flex:1 1 240px;width:auto;min-width:0;}
 .awf-job{width:auto;flex:0 1 200px;max-width:100%;}
 .awf-layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:18px;align-items:start;}
-.awf-list{display:flex;flex-direction:column;gap:6px;max-height:74vh;overflow-y:auto;padding:2px 4px 2px 2px;min-width:0;}
+.awf-list{display:flex;flex-direction:column;gap:6px;max-height:74vh;max-height:74dvh;overflow-y:auto;padding:2px 4px 2px 2px;min-width:0;}
 .awf-empty{padding:24px 8px;text-align:center;}
 .awf-card{
 display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;cursor:pointer;
@@ -78,7 +78,7 @@ background:var(--paper-50);color:var(--text-900);transition:border-color .15s va
 .awf-flag.ft{background:var(--ok-bg);color:var(--ok);border-color:rgba(31,122,85,.25);}
 .awf-exp{color:var(--text-700);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .awf-edu{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
-.awf-detail,.awi-detail{min-width:0;position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);overflow-y:auto;}
+.awf-detail,.awi-detail{min-width:0;position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);max-height:calc(100dvh - var(--nav-h) - 24px);overflow-y:auto;}
 .awf-d-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px;}
 .awf-d-head>div:first-child{min-width:0;}
 .awf-d-name{font-family:var(--font-serif);font-size:clamp(1.35rem,1.1vw + 1rem,1.75rem);line-height:1.2;margin:4px 0 2px;color:var(--ink-900);}
@@ -98,7 +98,7 @@ background:var(--paper-50);color:var(--text-900);transition:border-color .15s va
 .awi-bar{display:flex;flex-direction:column;gap:10px;}
 .awi-chips{display:flex;flex-wrap:wrap;gap:6px;}
 .awi-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr);gap:18px;align-items:start;}
-.awi-list{display:flex;flex-direction:column;gap:4px;max-height:74vh;overflow-y:auto;padding:2px 4px 2px 2px;min-width:0;}
+.awi-list{display:flex;flex-direction:column;gap:4px;max-height:74vh;max-height:74dvh;overflow-y:auto;padding:2px 4px 2px 2px;min-width:0;}
 .awi-item{
 display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;cursor:pointer;
 padding:8px 10px;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius-sm);
@@ -118,14 +118,14 @@ background:transparent;color:var(--text-900);transition:background .15s var(--ea
 @media (max-width:1100px){
 .awc-layout,.awf-layout,.awi-layout,.awp-grid{grid-template-columns:1fr;}
 .awc-detail,.awf-detail,.awi-detail{position:static;max-height:none;overflow:visible;}
-.awf-list,.awi-list{max-height:46vh;}
+.awf-list,.awi-list{max-height:46vh;max-height:46dvh;}
 }
 @media (max-width:640px){
 .aw-tabs{width:100%;}
 .aw-tabs .tab{flex:1 1 auto;justify-content:center;padding:7px 10px;font-size:.82rem;}
 .aw-tiles-strip{grid-template-columns:repeat(2,minmax(0,1fr));}
 .awf-search,.awf-job{flex-basis:100%;width:100%;}
-.awf-list,.awi-list{max-height:52vh;}
+.awf-list,.awi-list{max-height:52vh;max-height:52dvh;}
 .awp-head .aw-detail-actions{width:100%;}
 .awf-d-head .aw-detail-actions{width:100%;}
 }

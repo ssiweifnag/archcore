@@ -152,7 +152,7 @@ export function createProgrammesTab(host, api) {
     );
 
     const ruleRows = RULE_ROWS
-      .filter(([k]) => rules[k] !== null && rules[k] !== undefined)
+      .filter(([k]) => rules[k] != null && Number(rules[k]) > 0)
       .map(([k, mayBeMin]) => {
         const v = Number(rules[k]) || 0;
         const atLeast = mayBeMin && (k === "elective" ? rules.electiveMin : rules.externalMin) && v > 0;

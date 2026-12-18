@@ -184,7 +184,7 @@ function collegeCard(col) {
   const edu = deanEducation(dean);
   const contact = [dean.email, dean.phone].filter(Boolean).join(" · ");
   return h("div", { class: "atlas-dean" },
-    h("span", { class: "ad-kicker mono" }, `${t("landing.atlas.dean")} · DEAN`),
+    h("span", { class: "ad-kicker mono" }, t("landing.atlas.dean")),
     h("div", { class: "ad-name" }, dean.name || ""),
     h("div", { class: "ad-title" }, pick(dean.title, dean.titleEn)),
     dean.expertise ? h("p", { class: "ad-row" }, h("b", null, t("landing.atlas.expertise")), pick(dean.expertise, dean.expertiseEn || dean.expertise)) : null,
@@ -236,11 +236,11 @@ function introsPanel(col) {
 
 function renderAtlas(body, progData, colData) {
   const programmes = progData.programmes || [];
-  const col = Object.assign({}, colData, progData.college ? {
-    dean: progData.college.dean || colData.dean,
-    pillars: progData.college.pillars || colData.pillars,
-    stats: colData.stats || progData.college.stats
-  } : {});
+  const col = Object.assign({}, colData.college, {
+    stats: colData.stats,
+    intros: colData.intros,
+    categories: colData.categories
+  });
   body.replaceChildren(
     h("div", { class: "atlas-top" },
       h("div", { class: "progs-block" },
