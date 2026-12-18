@@ -636,6 +636,7 @@ To write into a **disposable staging database only**, explicitly set all four st
 
 ```bash
 ARCHCORE_DB_TARGET=staging \
+ARCHCORE_DB_EXPECTED_NAME=archcore_staging \
 ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
 ARCHCORE_IMPORT_TARGET=staging \
 ARCHCORE_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
