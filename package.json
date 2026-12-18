@@ -22,7 +22,9 @@
     "db:import:staging": "node scripts/import-json-to-postgres.mjs --apply",
     "test:db-safety": "node tests/db-import-safety.mjs",
     "test:storage-safety": "node tests/storage-bootstrap-safety.mjs",
-    "test:repository": "node tests/repository-contract.mjs"
+    "test:repository": "node tests/repository-contract.mjs",
+    "db:identity:dry-run": "node scripts/import-identity-json-to-postgres.mjs",
+    "db:identity:staging": "node scripts/import-identity-json-to-postgres.mjs --apply"
   },
   "engines": {
     "node": ">=20"
