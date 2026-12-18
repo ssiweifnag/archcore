@@ -16,9 +16,16 @@
     "test:i18n": "node tests/smoke-i18n.mjs",
     "test:credits-mcp": "node tests/smoke-credits-mcp.mjs",
     "perf:budget": "node scripts/perf-budget.mjs",
-    "perf:lighthouse": "npx --yes @lhci/cli@0.17.0 autorun --config=./lighthouserc.json"
+    "perf:lighthouse": "npx --yes @lhci/cli@0.17.0 autorun --config=./lighthouserc.json",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:import:dry-run": "node scripts/import-json-to-postgres.mjs",
+    "db:import:staging": "node scripts/import-json-to-postgres.mjs --apply",
+    "test:db-safety": "node tests/db-import-safety.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   }
 }
