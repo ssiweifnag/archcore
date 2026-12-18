@@ -9,13 +9,21 @@ import { getPool, closeDatabase } from "../lib/db/postgres.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIGRATIONS_DIR = path.join(ROOT, "db", "migrations");
 const NAME_RE = /^\d{4}_[a-z0-9_]+\.sql$/;
-const LOCK_KEY = "41524348434f5245"; // stable ArchCore advisory lock key
+const LOCK_KEY = BigInt("0x41524348434f5245"); // stable ArchCore advisory lock key
 
 async function main() {
+  if (process.env.ARCHCORE_DB_TARGET !== "staging" ||
+      process.env.ARCHCORE_DB_CONFIRM !== "I_UNDERSTAND_STAGING_ONLY") {
+    throw new Error("Migration blocked. Set ARCHCORE_DB_TARGET=staging and ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY explicitly.");
+  }
   const client = await getPool().connect();
   let locked = false;
   try {
-    await client.query("SELECT pg_advisory_lock($1::bigint)", [LOCK_KEY]);
+    const identity = await client.query("SELECT current_database() AS database");
+    if (!/(staging|test|dev)/i.test(identity.rows[0].database)) {
+      throw new Error(`Refusing to migrate database "${identity.rows[0].database}": its name must identify a staging, test or dev database.`);
+    }
+    await client.query("SELECT pg_advisory_lock($1::bigint)", [LOCK_KEY.toString()]);
     locked = true;
     await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
       version text PRIMARY KEY,
@@ -48,7 +56,7 @@ async function main() {
     console.log("[db:migrate] schema is up to date");
   } finally {
     if (locked) {
-      try { await client.query("SELECT pg_advisory_unlock($1::bigint)", [LOCK_KEY]); } catch { /* connection cleanup */ }
+      try { await client.query("SELECT pg_advisory_unlock($1::bigint)", [LOCK_KEY.toString()]); } catch { /* connection cleanup */ }
     }
     client.release();
     await closeDatabase();
