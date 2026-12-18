@@ -5,6 +5,7 @@ import { Router, sendJson, sendError, setBaseHeaders, clientIp } from "./lib/htt
 import { serveStatic } from "./lib/static.mjs";
 import { registerRoutes } from "./lib/api.mjs";
 import { ensureOwner, usesDefaultOwnerPassword } from "./lib/auth.mjs";
+import { initializeAuthRuntime, storageDriver } from "./lib/auth-runtime.mjs";
 import { initAutoCases, startAutoCaseScheduler, stopAutoCaseScheduler } from "./lib/case-autogen.mjs";
 import { initCustomCases } from "./lib/custom-cases.mjs";
 import { initCourses } from "./lib/courses-overrides.mjs";
@@ -19,7 +20,8 @@ import {
 const PORT = Number.parseInt(process.env.PORT || "4173", 10);
 const HOST = process.env.HOST || "0.0.0.0";
 
-ensureOwner();
+if (storageDriver() === "json") ensureOwner();
+await initializeAuthRuntime();
 const otelExporter = initTelemetry();
 const router = registerRoutes(new Router());
 const customRestored = initCustomCases();
