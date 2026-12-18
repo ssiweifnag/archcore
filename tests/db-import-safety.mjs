@@ -39,6 +39,12 @@ assert.match(usersRepository, /createSession/);
 assert.match(usersRepository, /findActiveSession/);
 assert.match(usersRepository, /revokeAllSessions/);
 assert.match(usersRepository, /token_version = token_version \+ 1/);
+assert.match(creditsRepository, /withTransaction/);
+assert.match(creditsRepository, /FOR UPDATE/);
+assert.match(creditsRepository, /idempotency_key/);
+assert.match(creditsRepository, /INSUFFICIENT_CREDITS/);
+assert.match(creditsRepository, /CREDIT_BALANCE_LIMIT/);
+assert.match(creditsRepository, /GRANT_ALREADY_REVERSED/);
 assert.deepEqual(migrations, ["0001_legacy_store.sql", "0002_identity_and_credits.sql", "0003_content_projects.sql"]);
 
 assert.match(legacySchema, /payload jsonb NOT NULL/);
