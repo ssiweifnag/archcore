@@ -659,3 +659,22 @@ npm run test:storage-safety
 - Do not remove JSON files or old backups during the migration window.
 - Account/session/credit repository conversion, cookie sessions, distributed rate limiting, and RAG/pgvector activation are separate implementation milestones; they are not complete merely because the initial schema exists.
 - Production cutover requires a verified backup, staging restore drill, full regression/security/concurrency tests, data reconciliation and separate approval.
+
+### Repository abstraction rollout — Phase A
+
+An async repository contract is now available at `lib/repositories/index.mjs`:
+
+- `get(key, fallback)`, `put(key, value)`, `update(key, updater, fallback)`, `delete(key)`, and `health()`.
+- `ARCHCORE_STORAGE_DRIVER=json` selects the atomic-file JSON adapter (default).
+- `ARCHCORE_STORAGE_DRIVER=postgres` selects the PostgreSQL compatibility adapter and requires the migrated `app_kv_store` schema.
+- The PostgreSQL adapter uses transactions and a transaction-scoped advisory lock for read-modify-write updates, including keys that do not exist yet.
+
+**This is a migration foundation, not an application cutover.** Existing synchronous imports from `lib/store.mjs` remain in service. Do not set the production storage driver to PostgreSQL yet. Each domain must be converted to async repository calls and regression-tested before activation.
+
+Run the JSON adapter contract test:
+
+```bash
+npm run test:repository
+```
+
+The contract test covers read/write/delete, atomic serialized concurrent updates and key validation. A real PostgreSQL integration test still requires a disposable staging database and is not claimed as passed.
