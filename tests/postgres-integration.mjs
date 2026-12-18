@@ -17,6 +17,7 @@ if (identity.rows[0].database !== expected) {
 
 process.env.ARCHCORE_STORAGE_DRIVER = "postgres";
 const authRuntime = await import("../lib/auth-runtime.mjs");
+const domainStore = await import("../lib/domain-store-runtime.mjs");
 const users = createUsersRepository();
 const credits = createCreditsRepository();
 const ids = [];
@@ -88,6 +89,25 @@ try {
   await users.create(owner, { initialCredits: 0 });
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
 
+  await domainStore.updateDomainStore("planning_history", (store) => {
+    store.user_alpha = [{ id: "plan_alpha", title: "Alpha plan" }];
+    store.user_beta = [{ id: "plan_beta", title: "Beta plan" }];
+    return store;
+  });
+  assert.equal((await domainStore.readDomainStore("planning_history")).user_alpha[0].id, "plan_alpha");
+  assert.equal((await domainStore.readDomainStore("planning_history")).user_beta[0].id, "plan_beta");
+  await Promise.all(Array.from({ length: 20 }, () =>
+    domainStore.updateDomainStore("search_history", (store) => {
+      store.__ciCounter = (store.__ciCounter || 0) + 1;
+      return store;
+    })
+  ));
+  assert.equal((await domainStore.readDomainStore("search_history")).__ciCounter, 20);
+  await domainStore.updateDomainStore("search_history", (store) => {
+    delete store.__ciCounter;
+    return store;
+  });
+
   const runtimeUsername = `itr_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const registered = await authRuntime.registerAccount(runtimeUsername, "correct horse battery", { headers: { "user-agent": "ArchCore PostgreSQL integration" } });
   ids.push(registered.user.id);
@@ -153,8 +173,9 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] runtime registration/login, admin identity operations, concurrent credits, idempotency, grant reversal and atomic session revocation passed");
+  console.log("[postgres-integration] runtime auth, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
 } finally {
+  await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history')");
   for (const id of ids) {
     await query("DELETE FROM credit_grants WHERE user_id = $1", [id]);
     await query("DELETE FROM credit_ledger_entries WHERE user_id = $1", [id]);
