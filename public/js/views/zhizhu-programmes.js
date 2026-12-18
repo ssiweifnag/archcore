@@ -37,7 +37,7 @@ addDict({
     "awp.viewGraph": "在圖譜中查看",
     "awp.table": "課程科目表",
     "awp.official": "學程官方頁面",
-    "awp.note": "資料依逢甲大學建築專業學院官方公告之 114 學年度必選修科目表整理，僅供學習參考，實際修課規定以校方公告為準。",
+    "awp.note": "資料依逢甲大學建築專業學院官方公告之學年必選修課表整理，僅供學習參考，實際修課規定以校方公告為準。",
     "awp.err": "無法載入學程資料"
   },
   en: {
@@ -71,7 +71,7 @@ addDict({
     "awp.viewGraph": "View in graph",
     "awp.table": "Curriculum table",
     "awp.official": "Official programme page",
-    "awp.note": "Compiled from the AY114 required/elective course tables published by the School of Architecture, Feng Chia University. For study reference only; official announcements prevail.",
+    "awp.note": "Compiled from the academic-year required/elective course tables published by the School of Architecture, Feng Chia University. For study reference only; official announcements prevail.",
     "awp.err": "Could not load the programme"
   }
 });
