@@ -705,3 +705,17 @@ npm run db:identity:staging
 The importer runs in one transaction, rejects duplicate normalized usernames, refuses non-staging database names, and refuses to overwrite a user row that is not an identical prior import. It does not import old stateless bearer tokens as sessions; users will need to authenticate again after a future approved auth cutover.
 
 **Runtime status:** the existing application still authenticates against the legacy JSON store. The new PostgreSQL identity repository and importer are not yet wired into login/register/admin routes. Do not enable PostgreSQL authentication in production. Route conversion, end-to-end tests and a staging restore drill are required before cutover.
+
+### Credit transaction migration — Phase C foundation
+
+The PostgreSQL credit repository is available at `lib/repositories/credits-postgres.mjs`. It implements balance reads, spending, adjustments, grants and grant reversals.
+
+- Every balance change and ledger write occurs in one database transaction.
+- Account rows are locked with `SELECT ... FOR UPDATE` to prevent concurrent overspending.
+- Idempotency keys protect retried spend, adjustment and grant requests.
+- Spending fails with `INSUFFICIENT_CREDITS` without changing the balance.
+- Negative adjustments that would overdraw an account are rejected.
+- Grant reversal is recorded and can only be applied once.
+- Balance overflow is rejected before writing.
+
+**Runtime status:** the legacy synchronous `spendCredits()`, grant routes and account routes still use JSON. The PostgreSQL credit repository is not yet wired into the live request path. Before activation, the route handlers must become async, pass stable idempotency keys, and be tested with concurrent requests against a disposable PostgreSQL database. Do not enable this adapter in production yet.
