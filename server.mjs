@@ -138,7 +138,7 @@ server.listen(PORT, HOST, () => {
   console.log(`\n  ArchCore · 建築學科智能體平台 is running`);
   console.log(`  ➜  Local:   http://localhost:${PORT}/`);
   console.log(`  ➜  Health:  http://localhost:${PORT}/api/health (or /healthz)`);
-  console.log(`  ➜  Owner:   username "owner" (password from ARCHCORE_OWNER_PASSWORD, default "owner-archcore")`);
+  console.log(`  ➜  Owner:   username "owner" (bootstrap password configured via ARCHCORE_OWNER_PASSWORD)`);
   if (usesDefaultOwnerPassword()) console.log(`  ⚠  ARCHCORE_OWNER_PASSWORD is not set — change the default owner password before exposing this server publicly.`);
   console.log(`  ➜  AI:      ${aiLine}`);
   console.log(`  ➜  Cases:   ${autoStatus.totalCases} cases; auto-growth ${autoStatus.enabled ? `on (every ${autoStatus.intervalMin} min, ${autoStatus.remaining} in pool)` : "off"}${autoRestored.restored ? `, restored ${autoRestored.restored}` : ""}${customRestored.restored ? `, ${customRestored.restored} custom` : ""}`);
