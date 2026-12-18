@@ -631,7 +631,7 @@ The importer defaults to a read-only dry run. It reads `ARCHCORE_DATA_DIR`, repo
 npm run db:import:dry-run
 ```
 
-To write into a **disposable staging database only**, explicitly set both guard variables:
+To write into a **disposable staging database only**, explicitly set all four staging guard variables:
 
 ```bash
 ARCHCORE_DB_TARGET=staging \
@@ -646,7 +646,8 @@ The import stores JSON payloads in `app_kv_store` as a reversible compatibility 
 Run the database and storage safety contract checks with:
 
 ```bash
-npm run test:db-safety\nnpm run test:storage-safety
+npm run test:db-safety
+npm run test:storage-safety
 ```
 
 ### Current rollout boundaries
