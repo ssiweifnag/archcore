@@ -83,6 +83,8 @@ try {
     (err) => err.code === "GRANT_ALREADY_REVERSED"
   );
 
+  assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
+
   const runtimeUsername = `itr_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const registered = await authRuntime.registerAccount(runtimeUsername, "correct horse battery", { headers: { "user-agent": "ArchCore PostgreSQL integration" } });
   ids.push(registered.user.id);
