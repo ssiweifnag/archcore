@@ -118,6 +118,7 @@ try {
   assert.equal(runtimeGrants.items.some((item) => item.id === runtimeGrant.id), true);
   const reversedRuntimeGrant = await authRuntime.deleteGrantRuntime(runtimeGrant.id, { by: owner.username });
   assert.equal(reversedRuntimeGrant.balance, 193);
+  assert.equal((await authRuntime.listGrantsRuntime(20)).items.some((item) => item.id === runtimeGrant.id), false);
   const adminDisabled = await authRuntime.adminSetDisabledRuntime(registered.user.id, true, owner);
   assert.equal(adminDisabled.disabled, true);
   await assert.rejects(
