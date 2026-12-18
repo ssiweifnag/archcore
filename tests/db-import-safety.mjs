@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const importer = fs.readFileSync(path.join(ROOT, "scripts/import-json-to-postgres.mjs"), "utf8");
+const identityImporter = fs.readFileSync(path.join(ROOT, "scripts/import-identity-json-to-postgres.mjs"), "utf8");
+const usersRepository = fs.readFileSync(path.join(ROOT, "lib/repositories/users-postgres.mjs"), "utf8");
 const migrations = fs.readdirSync(path.join(ROOT, "db", "migrations")).sort();
 const identitySchema = fs.readFileSync(path.join(ROOT, "db/migrations/0002_identity_and_credits.sql"), "utf8");
 const contentSchema = fs.readFileSync(path.join(ROOT, "db/migrations/0003_content_projects.sql"), "utf8");
@@ -26,6 +28,16 @@ assert.match(importer, /ARCHCORE_IMPORT_CONFIRM !== "I_UNDERSTAND_STAGING_ONLY"/
 assert.match(importer, /new Set\(\["settings"\]\)/);
 assert.match(importer, /ON CONFLICT \(store_name\) DO UPDATE/);
 assert.match(importer, /source_sha256/);
+assert.match(identityImporter, /ARCHCORE_IDENTITY_IMPORT_TARGET !== "staging"/);
+assert.match(identityImporter, /ARCHCORE_IDENTITY_IMPORT_CONFIRM !== "I_UNDERSTAND_STAGING_ONLY"/);
+assert.match(identityImporter, /current_database\(\)/);
+assert.match(identityImporter, /legacy_ledger/);
+assert.match(identityImporter, /legacy_opening/);
+assert.match(identityImporter, /withTransaction/);
+assert.match(usersRepository, /createSession/);
+assert.match(usersRepository, /findActiveSession/);
+assert.match(usersRepository, /revokeAllSessions/);
+assert.match(usersRepository, /token_version = token_version \+ 1/);
 assert.deepEqual(migrations, ["0001_legacy_store.sql", "0002_identity_and_credits.sql", "0003_content_projects.sql"]);
 
 assert.match(legacySchema, /payload jsonb NOT NULL/);
