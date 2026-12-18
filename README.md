@@ -617,11 +617,12 @@ Set a disposable staging database in the shell (never commit the URL):
 export DATABASE_URL='postgresql://archcore:change-me@127.0.0.1:5432/archcore_staging'
 export PGSSLMODE=disable   # local-only PostgreSQL; use require for managed TLS
 export ARCHCORE_DB_TARGET=staging
+export ARCHCORE_DB_EXPECTED_NAME=archcore_staging
 export ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY
 npm run db:migrate
 ```
 
-The migration runner refuses to run without explicit staging confirmation and checks that the actual database name contains `staging`, `test` or `dev`. It uses a PostgreSQL advisory lock, applies ordered SQL files transactionally, and stores SHA-256 checksums in `schema_migrations`. Applied migration files are immutable; add a new numbered migration instead of editing an applied file.
+The migration runner refuses to run without explicit staging confirmation and requires the exact expected database name and also checks that it contains `staging`, `test` or `dev`. It uses a PostgreSQL advisory lock, applies ordered SQL files transactionally, and stores SHA-256 checksums in `schema_migrations`. Applied migration files are immutable; add a new numbered migration instead of editing an applied file.
 
 ### JSON compatibility import
 
