@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { createUsersRepository } from "../lib/repositories/users-postgres.mjs";
 import { createCreditsRepository } from "../lib/repositories/credits-postgres.mjs";
 import { query, closeDatabase } from "../lib/db/postgres.mjs";
@@ -15,6 +18,8 @@ if (identity.rows[0].database !== expected) {
   throw new Error(`Refusing integration test against "${identity.rows[0].database}"; expected "${expected}".`);
 }
 
+const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "archcore-pg-history-"));
+process.env.ARCHCORE_DATA_DIR = testDataDir;
 process.env.ARCHCORE_STORAGE_DRIVER = "postgres";
 const authRuntime = await import("../lib/auth-runtime.mjs");
 const domainStore = await import("../lib/domain-store-runtime.mjs");
@@ -87,7 +92,20 @@ try {
   const owner = { ...user(), role: "owner" };
   ids.push(owner.id);
   await users.create(owner, { initialCredits: 0 });
+
+  const legacyPlanning = { legacy_user: [{ id: "legacy_plan", title: "Imported plan" }] };
+  const legacySearch = { legacy_user: [{ id: "legacy_search", query: "Imported search" }] };
+  fs.writeFileSync(path.join(testDataDir, "planning_history.json"), JSON.stringify(legacyPlanning));
+  fs.writeFileSync(path.join(testDataDir, "search_history.json"), JSON.stringify(legacySearch));
+  await assert.rejects(() => authRuntime.initializeAuthRuntime(), /planning_history data/);
+  await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
+    ["planning_history", JSON.stringify(legacyPlanning), "a".repeat(64)]);
+  await assert.rejects(() => authRuntime.initializeAuthRuntime(), /search_history data/);
+  await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
+    ["search_history", JSON.stringify(legacySearch), "b".repeat(64)]);
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
+  assert.equal((await domainStore.readDomainStore("planning_history")).legacy_user[0].id, "legacy_plan");
+  assert.equal((await domainStore.readDomainStore("search_history")).legacy_user[0].id, "legacy_search");
 
   await domainStore.updateDomainStore("planning_history", (store) => {
     store.user_alpha = [{ id: "plan_alpha", title: "Alpha plan" }];
@@ -173,9 +191,10 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] runtime auth, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
+  console.log("[postgres-integration] runtime auth, fail-closed history import guard, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
 } finally {
   await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history')");
+  fs.rmSync(testDataDir, { recursive: true, force: true });
   for (const id of ids) {
     await query("DELETE FROM credit_grants WHERE user_id = $1", [id]);
     await query("DELETE FROM credit_ledger_entries WHERE user_id = $1", [id]);
