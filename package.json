@@ -25,12 +25,9 @@
     "test:repository": "node tests/repository-contract.mjs",
     "db:identity:dry-run": "node scripts/import-identity-json-to-postgres.mjs",
     "db:identity:staging": "node scripts/import-identity-json-to-postgres.mjs --apply",
-    "test:postgres": "node tests/postgres-integration.mjs"
+    "test:postgres": "node tests/postgres-integration.mjs",
+    "test:auth-postgres": "node tests/auth-postgres-contract.mjs"
   },
-  "engines": {
-    "node": ">=20"
-  },
-  "dependencies": {
-    "pg": "^8.16.3"
-  }
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.16.3" }
 }
