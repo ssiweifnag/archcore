@@ -109,6 +109,15 @@ try {
   const adminView = await authRuntime.adminListUsersRuntime({ q: runtimeUsername });
   assert.equal(adminView.items.some((item) => item.id === registered.user.id), true);
   assert.equal(adminView.stats.owners >= 1, true);
+  const runtimeGrant = await authRuntime.createGrantRuntime(
+    { amount: 20, note: "runtime grant integration" },
+    { by: owner.username, user: registered.user }
+  );
+  assert.equal(runtimeGrant.balanceAfter, 213);
+  const runtimeGrants = await authRuntime.listGrantsRuntime(20);
+  assert.equal(runtimeGrants.items.some((item) => item.id === runtimeGrant.id), true);
+  const reversedRuntimeGrant = await authRuntime.deleteGrantRuntime(runtimeGrant.id, { by: owner.username });
+  assert.equal(reversedRuntimeGrant.balance, 193);
   const adminDisabled = await authRuntime.adminSetDisabledRuntime(registered.user.id, true, owner);
   assert.equal(adminDisabled.disabled, true);
   await assert.rejects(
