@@ -23,6 +23,7 @@ process.env.ARCHCORE_DATA_DIR = testDataDir;
 process.env.ARCHCORE_STORAGE_DRIVER = "postgres";
 const authRuntime = await import("../lib/auth-runtime.mjs");
 const domainStore = await import("../lib/domain-store-runtime.mjs");
+const feedback = await import("../lib/feedback.mjs");
 const users = createUsersRepository();
 const credits = createCreditsRepository();
 const ids = [];
@@ -95,17 +96,32 @@ try {
 
   const legacyPlanning = { legacy_user: [{ id: "legacy_plan", title: "Imported plan" }] };
   const legacySearch = { legacy_user: [{ id: "legacy_search", query: "Imported search" }] };
+  const legacyFeedback = [{ id: "legacy_feedback", content: "Imported feedback", status: "待處理" }];
   fs.writeFileSync(path.join(testDataDir, "planning_history.json"), JSON.stringify(legacyPlanning));
   fs.writeFileSync(path.join(testDataDir, "search_history.json"), JSON.stringify(legacySearch));
+  fs.writeFileSync(path.join(testDataDir, "feedback.json"), JSON.stringify(legacyFeedback));
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /planning_history data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["planning_history", JSON.stringify(legacyPlanning), "a".repeat(64)]);
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /search_history data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["search_history", JSON.stringify(legacySearch), "b".repeat(64)]);
+  await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
+    ["feedback", JSON.stringify(legacyFeedback), "c".repeat(64)]);
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
   assert.equal((await domainStore.readDomainStore("planning_history")).legacy_user[0].id, "legacy_plan");
   assert.equal((await domainStore.readDomainStore("search_history")).legacy_user[0].id, "legacy_search");
+  assert.equal((await feedback.listFeedback()).items[0].id, "legacy_feedback");
+  const createdFeedback = await feedback.createFeedback({ type: "功能建議", content: "PostgreSQL feedback integration" });
+  assert.equal(createdFeedback.status, "待處理");
+  const changedFeedback = await feedback.updateFeedback(createdFeedback.id, { status: "已處理", note: "CI verified" });
+  assert.equal(changedFeedback.status, "已處理");
+  assert.equal((await feedback.feedbackSummary()).pending, 1);
+  const concurrentFeedback = await Promise.all(Array.from({ length: 12 }, (_, i) =>
+    feedback.createFeedback({ type: "其他", content: `Concurrent feedback ${i}` })
+  ));
+  assert.equal(new Set(concurrentFeedback.map((x) => x.id)).size, 12);
+  assert.equal((await feedback.listFeedback()).total, 14);
 
   await domainStore.updateDomainStore("planning_history", (store) => {
     store.user_alpha = [{ id: "plan_alpha", title: "Alpha plan" }];
@@ -191,9 +207,9 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] runtime auth, fail-closed history import guard, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
+  console.log("[postgres-integration] runtime auth, fail-closed history/feedback import guard, concurrent feedback create/update, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
 } finally {
-  await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history')");
+  await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history', 'feedback')");
   fs.rmSync(testDataDir, { recursive: true, force: true });
   for (const id of ids) {
     await query("DELETE FROM credit_grants WHERE user_id = $1", [id]);
