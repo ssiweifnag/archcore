@@ -106,6 +106,7 @@ try {
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /search_history data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["search_history", JSON.stringify(legacySearch), "b".repeat(64)]);
+  await assert.rejects(() => authRuntime.initializeAuthRuntime(), /feedback data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["feedback", JSON.stringify(legacyFeedback), "c".repeat(64)]);
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
