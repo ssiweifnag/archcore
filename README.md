@@ -719,3 +719,12 @@ The PostgreSQL credit repository is available at `lib/repositories/credits-postg
 - Balance overflow is rejected before writing.
 
 **Runtime status:** the legacy synchronous `spendCredits()`, grant routes and account routes still use JSON. The PostgreSQL credit repository is not yet wired into the live request path. Before activation, the route handlers must become async, pass stable idempotency keys, and be tested with concurrent requests against a disposable PostgreSQL database. Do not enable this adapter in production yet.
+
+
+### PostgreSQL runtime authentication rollout (staged)
+
+The async runtime boundary now supports JSON (default) and PostgreSQL authentication. In PostgreSQL mode, registration creates a PostgreSQL user and initial credit account in one transaction, login issues an opaque random bearer token, only its SHA-256 hash is stored in `sessions`, and authenticated AI/search/planning/MCP routes validate the database session. Credit balance reads and spends use the transactional PostgreSQL credit repository.
+
+**This is not yet a complete production cutover.** Planning/search history, application settings, grants administration, user-management administration, admin dashboards and other legacy store consumers remain on JSON. The admin console is therefore not yet supported in PostgreSQL mode. Do not set `ARCHCORE_STORAGE_DRIVER=postgres` on production until the remaining admin and data domains are migrated and staging regression tests pass. PostgreSQL mode refuses startup if no owner account has been imported; it never silently seeds a JSON owner into PostgreSQL.
+
+The server keeps `ARCHCORE_STORAGE_DRIVER=json` as the default. To exercise PostgreSQL runtime authentication, use only the disposable CI/staging database and the explicit database safety guards documented in the migration section. No production data import or deployment is performed by these source changes.
