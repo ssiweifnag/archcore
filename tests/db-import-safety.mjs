@@ -51,7 +51,7 @@ assert.match(casesImporter, /current_database\(\)/);
 assert.match(casesImporter, /sha256/);
 assert.match(architectureCaseRepository, /architecture_cases/);
 assert.match(architectureCaseRepository, /architecture_case_imports/);
-assert.match(architectureCaseRepository, /CASE_ID_CONFLICT/);
+assert.match(architectureCaseRepository, /ON CONFLICT \(id\) DO NOTHING/);
 assert.match(identityImporter, /withTransaction/);
 assert.match(usersRepository, /createSession/);
 assert.match(usersRepository, /findActiveSession/);
