@@ -11,10 +11,11 @@ try {
   await metrics.trackPageview("/home", "direct");
   await metrics.trackPageview("/search", "/home");
   await metrics.trackEvent("course_qa", "student", { lang: "zh" });
-  assert.equal(await metrics.interactionCount(), 3);
+  await metrics.trackEventBestEffort("case_custom_added", "C001", { by: "owner" });
+  assert.equal(await metrics.interactionCount(), 4);
   const dashboard = await metrics.dashboard(14);
   assert.equal(dashboard.pageviews.allTime, 2);
-  assert.equal(dashboard.events.allTime, 1);
+  assert.equal(dashboard.events.allTime, 2);
   assert.equal(dashboard.topPages.some((item) => item.path === "/home"), true);
   const recent = await metrics.recentActivity(2);
   assert.equal(recent.length, 2);
