@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { query, closeDatabase } from "../lib/db/postgres.mjs";
+import { COURSES, IMPORTANT_COURSES, PROGRAM } from "../data/courses.mjs";
 
 const expected = process.env.ARCHCORE_DB_EXPECTED_NAME;
 if (process.env.ARCHCORE_DB_TARGET !== "staging" ||
@@ -23,7 +24,8 @@ try {
   fs.writeFileSync(path.join(dir, "courses.json"), raw);
   const storage = await import("../lib/course-storage-runtime.mjs");
   await assert.rejects(() => storage.assertPostgresCoursesReady(), /guarded import of courses/);
-  const sha = crypto.createHash("sha256").update(raw).digest("hex");
+  const checksumInput = Buffer.concat([raw, Buffer.from(JSON.stringify({ programme: PROGRAM, courses: COURSES, important: IMPORTANT_COURSES }))]);
+  const sha = crypto.createHash("sha256").update(checksumInput).digest("hex");
   await query("INSERT INTO course_curriculum_state(id,programme_id,curriculum_base,important_courses,legacy_overrides) VALUES($1,$2,$3,$4::jsonb,$5::jsonb)",
     ["fcu-114-p01", "p01", "fcu-114", "null", JSON.stringify(state)]);
   await query("INSERT INTO course_curriculum_imports(id,source_sha256,imported_courses) VALUES($1,$2,0)", ["fcu-114-p01", sha]);
