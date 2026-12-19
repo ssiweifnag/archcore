@@ -77,6 +77,7 @@ assert.match(identitySchema, /credit_ledger_entries/);
 assert.match(identitySchema, /idempotency_key text UNIQUE/);
 assert.match(identitySchema, /FOREIGN KEY|REFERENCES users/);
 assert.match(contentSchema, /architecture_cases/);
+assert.match(casesSchema, /architecture_case_imports/);
 assert.match(contentSchema, /document_versions/);
 assert.match(contentSchema, /document_chunks/);
 assert.match(contentSchema, /project_memberships/);
