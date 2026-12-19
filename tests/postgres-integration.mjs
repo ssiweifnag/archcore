@@ -134,6 +134,20 @@ try {
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /metrics.json changed after import/);
   fs.writeFileSync(path.join(testDataDir, "metrics.json"), JSON.stringify(legacyMetrics));
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
+  await metrics.trackPageview("/pg-page", "/home");
+  await metrics.trackEvent("course_qa", "student", { lang: "zh" });
+  assert.equal(await metrics.interactionCount(), 4);
+  const metricsDashboard = await metrics.dashboard(14);
+  assert.equal(metricsDashboard.pageviews.allTime, 2);
+  assert.equal(metricsDashboard.events.allTime, 2);
+  assert.equal(metricsDashboard.topPages.some((item) => item.path === "/pg-page"), true);
+  await query(`INSERT INTO product_metrics(id,kind,occurred_at,event_type,name,meta)
+    SELECT 'bulk_metric_' || g, 'event', now() - (g || ' seconds')::interval, 'bulk', 'event-' || g, '{}'::jsonb
+    FROM generate_series(1, 5000) AS g`);
+  await metrics.trackEvent("retention_probe", "latest", {});
+  const retained = await query("SELECT count(*)::int AS n FROM product_metrics WHERE kind = 'event'");
+  assert.equal(retained.rows[0].n, 5000);
+  assert.equal((await metrics.recentActivity(1))[0].kind, "event");
   await assert.rejects(() => caseRuntime.assertPostgresManagedCasesReady(), /guarded import of custom_cases/);
   const customRaw = fs.readFileSync(path.join(testDataDir, "custom_cases.json"));
   const autoRaw = fs.readFileSync(path.join(testDataDir, "auto_cases.json"));
@@ -171,21 +185,6 @@ try {
   assert.equal(new Set(concurrentAuto.map((item) => item.entry.id)).size, 2);
   assert.equal((await autoCases.autoCaseStatus()).addedCount, 3);
   assert.equal(LIBRARY.length >= 69, true);
-  assert.equal(await metrics.interactionCount(), 2);
-  await metrics.trackPageview("/pg-page", "/home");
-  await metrics.trackEvent("course_qa", "student", { lang: "zh" });
-  assert.equal(await metrics.interactionCount(), 4);
-  const metricsDashboard = await metrics.dashboard(14);
-  assert.equal(metricsDashboard.pageviews.allTime, 2);
-  assert.equal(metricsDashboard.events.allTime, 2);
-  assert.equal(metricsDashboard.topPages.some((item) => item.path === "/pg-page"), true);
-  await query(`INSERT INTO product_metrics(id,kind,occurred_at,event_type,name,meta)
-    SELECT 'bulk_metric_' || g, 'event', now() - (g || ' seconds')::interval, 'bulk', 'event-' || g, '{}'::jsonb
-    FROM generate_series(1, 5000) AS g`);
-  await metrics.trackEvent("retention_probe", "latest", {});
-  const retained = await query("SELECT count(*)::int AS n FROM product_metrics WHERE kind = 'event'");
-  assert.equal(retained.rows[0].n, 5000);
-  assert.equal((await metrics.recentActivity(1))[0].kind, "event");
   assert.equal((await domainStore.readDomainStore("planning_history")).legacy_user[0].id, "legacy_plan");
   assert.equal((await domainStore.readDomainStore("search_history")).legacy_user[0].id, "legacy_search");
   assert.equal((await feedback.listFeedback()).items[0].id, "legacy_feedback");
