@@ -751,3 +751,14 @@ npm run db:links:dry-run
 ```
 
 Staging apply requires the general database guards plus `ARCHCORE_LINKS_IMPORT_TARGET=staging` and `ARCHCORE_LINKS_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY`. The source `links.json` SHA-256 is recorded in `admin_config_imports`; PostgreSQL startup refuses to hide an existing legacy file when its import marker is missing or its checksum has changed. Owner create/update/delete operations are persisted transactionally and serialized within one process. Admin backup bundles include the external-link snapshot, but do not replace a full PostgreSQL database backup.
+
+
+### Custom MCP registry PostgreSQL migration (staged)
+
+Only owner-created external MCP endpoint definitions move to `mcp_skill_endpoints`; the two built-in skills remain code-defined. The importer defaults to dry-run:
+
+```bash
+npm run db:mcp:dry-run
+```
+
+Staging apply requires `ARCHCORE_DB_TARGET=staging`, `ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY`, `ARCHCORE_MCP_IMPORT_TARGET=staging`, `ARCHCORE_MCP_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY` and the exact `ARCHCORE_DB_EXPECTED_NAME`. The source `mcp_skills.json` checksum is recorded in `admin_config_imports`; startup fails closed if an existing legacy file is not imported or changes after import. No endpoint credentials are stored by this registry. Admin backup bundles include the custom MCP registry snapshot; keep a separate full PostgreSQL backup for database recovery.
