@@ -56,6 +56,8 @@ jobs:
         run: npm run test:links-postgres
       - name: PostgreSQL MCP registry runtime
         run: npm run test:mcp-postgres
+      - name: PostgreSQL encrypted runtime settings
+        run: npm run test:settings-postgres
       - name: MCP SSRF address contract
         run: npm run test:mcp-ssrf
       - name: PostgreSQL authentication contract
