@@ -70,7 +70,8 @@ async function main() {
     throw new Error("Import blocked: explicit staging database and curriculum import confirmations are required.");
   }
   const legacy = await readLegacy();
-  const checksum = crypto.createHash("sha256").update(legacy.raw).digest("hex");
+  const checksumInput = Buffer.concat([legacy.raw, Buffer.from(JSON.stringify({ programme: PROGRAM, courses: COURSES, important: IMPORTANT_COURSES }))]);
+  const checksum = crypto.createHash("sha256").update(checksumInput).digest("hex");
   const state = legacy.value.base === BASE ? legacy.value : {};
   const { courses, byName } = buildCourses(state);
   const important = Array.isArray(state.important) ? state.important : IMPORTANT_COURSES;
