@@ -118,6 +118,9 @@ try {
   const legacyMetricsSha = crypto.createHash("sha256").update(JSON.stringify(legacyMetrics)).digest("hex");
   await metricsRepo.importLegacySnapshot({ ...legacyMetrics, sourceSha256: legacyMetricsSha });
   await assert.rejects(() => metricsRepo.importLegacySnapshot({ ...legacyMetrics, sourceSha256: "f".repeat(64) }), /different legacy metrics snapshot/);
+  fs.writeFileSync(path.join(testDataDir, "metrics.json"), JSON.stringify({ ...legacyMetrics, extra: true }));
+  await assert.rejects(() => authRuntime.initializeAuthRuntime(), /metrics.json changed after import/);
+  fs.writeFileSync(path.join(testDataDir, "metrics.json"), JSON.stringify(legacyMetrics));
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
   assert.equal(await metrics.interactionCount(), 2);
   await metrics.trackPageview("/pg-page", "/home");
@@ -127,6 +130,12 @@ try {
   assert.equal(metricsDashboard.pageviews.allTime, 2);
   assert.equal(metricsDashboard.events.allTime, 2);
   assert.equal(metricsDashboard.topPages.some((item) => item.path === "/pg-page"), true);
+  await query(`INSERT INTO product_metrics(id,kind,occurred_at,event_type,name,meta)
+    SELECT 'bulk_metric_' || g, 'event', now() - (g || ' seconds')::interval, 'bulk', 'event-' || g, '{}'::jsonb
+    FROM generate_series(1, 5000) AS g`);
+  await metrics.trackEvent("retention_probe", "latest", {});
+  const retained = await query("SELECT count(*)::int AS n FROM product_metrics WHERE kind = 'event'");
+  assert.equal(retained.rows[0].n, 5000);
   assert.equal((await metrics.recentActivity(1))[0].kind, "event");
   assert.equal((await domainStore.readDomainStore("planning_history")).legacy_user[0].id, "legacy_plan");
   assert.equal((await domainStore.readDomainStore("search_history")).legacy_user[0].id, "legacy_search");
