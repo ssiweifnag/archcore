@@ -12,6 +12,7 @@ const metricsImporter = read("scripts/import-metrics-json-to-postgres.mjs");
 const casesImporter = read("scripts/import-cases-json-to-postgres.mjs");
 const coursesImporter = read("scripts/import-courses-json-to-postgres.mjs");
 const linksImporter = read("scripts/import-links-json-to-postgres.mjs");
+const mcpImporter = read("scripts/import-mcp-skills-json-to-postgres.mjs");
 const architectureCaseRepository = read("lib/repositories/architecture-cases-postgres.mjs");
 const usersRepository = read("lib/repositories/users-postgres.mjs");
 const creditsRepository = read("lib/repositories/credits-postgres.mjs");
@@ -23,7 +24,9 @@ const metricsSchema = read("db/migrations/0004_product_metrics.sql");
 const casesSchema = read("db/migrations/0005_architecture_case_imports.sql");
 const coursesSchema = read("db/migrations/0006_course_curriculum_imports.sql");
 const linksSchema = read("db/migrations/0007_external_links.sql");
+const mcpSchema = read("db/migrations/0008_mcp_skill_endpoints.sql");
 const linksRepository = read("lib/repositories/links-postgres.mjs");
+const mcpRepository = read("lib/repositories/mcp-skills-postgres.mjs");
 const legacySchema = read("db/migrations/0001_legacy_store.sql");
 const dbModule = read("lib/db/postgres.mjs");
 const migrationRunner = read("scripts/db-migrate.mjs");
@@ -62,6 +65,11 @@ assert.match(linksImporter, /current_database\(\)/);
 assert.match(linksRepository, /pg_advisory_xact_lock/);
 assert.match(linksSchema, /external_links/);
 assert.match(linksSchema, /admin_config_imports/);
+assert.match(mcpImporter, /ARCHCORE_MCP_IMPORT_TARGET !== "staging"/);
+assert.match(mcpImporter, /ARCHCORE_MCP_IMPORT_CONFIRM !== "I_UNDERSTAND_STAGING_ONLY"/);
+assert.match(mcpImporter, /current_database\(\)/);
+assert.match(mcpRepository, /pg_advisory_xact_lock/);
+assert.match(mcpSchema, /mcp_skill_endpoints/);
 assert.match(usersRepository, /createSession/);
 assert.match(usersRepository, /findActiveSession/);
 assert.match(usersRepository, /revokeAllSessions/);
@@ -76,7 +84,7 @@ assert.match(metricsRepository, /RETENTION_PER_KIND = 5000/);
 assert.match(metricsSchema, /product_metrics_imports/);
 assert.deepEqual(migrations, [
   "0001_legacy_store.sql", "0002_identity_and_credits.sql", "0003_content_projects.sql",
-  "0004_product_metrics.sql", "0005_architecture_case_imports.sql", "0006_course_curriculum_imports.sql", "0007_external_links.sql"
+  "0004_product_metrics.sql", "0005_architecture_case_imports.sql", "0006_course_curriculum_imports.sql", "0007_external_links.sql", "0008_mcp_skill_endpoints.sql"
 ]);
 assert.match(legacySchema, /payload jsonb NOT NULL/);
 assert.match(identitySchema, /username_normalized text NOT NULL UNIQUE/);
@@ -91,4 +99,4 @@ assert.match(dbModule, /ROLLBACK/);
 assert.match(migrationRunner, /pg_advisory_lock/);
 assert.match(migrationRunner, /Applied migration was modified/);
 
-console.log("[db-import-safety] identity, metrics, managed-case, curriculum and external-link staging guards verified");
+console.log("[db-import-safety] identity, metrics, managed-case, curriculum, external-link and MCP staging guards verified");
