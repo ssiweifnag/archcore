@@ -39,7 +39,10 @@
     "test:mcp-ssrf": "node tests/mcp-ssrf-contract.mjs",
     "db:links:dry-run": "node scripts/import-links-json-to-postgres.mjs",
     "db:links:staging": "node scripts/import-links-json-to-postgres.mjs --apply",
-    "test:links-postgres": "node tests/links-postgres-runtime.mjs"
+    "test:links-postgres": "node tests/links-postgres-runtime.mjs",
+    "db:mcp:dry-run": "node scripts/import-mcp-skills-json-to-postgres.mjs",
+    "db:mcp:staging": "node scripts/import-mcp-skills-json-to-postgres.mjs --apply",
+    "test:mcp-postgres": "node tests/mcp-skills-postgres-runtime.mjs"
   },
   "engines": {
     "node": ">=20"
