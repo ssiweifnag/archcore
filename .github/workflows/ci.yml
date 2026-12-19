@@ -54,6 +54,8 @@ jobs:
         run: npm run test:courses-postgres
       - name: PostgreSQL external links runtime
         run: npm run test:links-postgres
+      - name: PostgreSQL MCP registry runtime
+        run: npm run test:mcp-postgres
       - name: MCP SSRF address contract
         run: npm run test:mcp-ssrf
       - name: PostgreSQL authentication contract
