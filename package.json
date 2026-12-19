@@ -36,7 +36,10 @@
     "test:auth-postgres": "node tests/auth-postgres-contract.mjs",
     "test:auth-runtime": "node tests/auth-runtime-contract.mjs",
     "test:courses-postgres": "node tests/courses-postgres-runtime.mjs",
-    "test:mcp-ssrf": "node tests/mcp-ssrf-contract.mjs"
+    "test:mcp-ssrf": "node tests/mcp-ssrf-contract.mjs",
+    "db:links:dry-run": "node scripts/import-links-json-to-postgres.mjs",
+    "db:links:staging": "node scripts/import-links-json-to-postgres.mjs --apply",
+    "test:links-postgres": "node tests/links-postgres-runtime.mjs"
   },
   "engines": {
     "node": ">=20"
