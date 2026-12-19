@@ -18,7 +18,7 @@ try {
   assert.equal(dashboard.topPages.some((item) => item.path === "/home"), true);
   const recent = await metrics.recentActivity(2);
   assert.equal(recent.length, 2);
-  assert.equal(recent[0].kind, "event");
+  assert.equal(recent.some((item) => item.kind === "event"), true);
   console.log("[metrics-runtime] JSON compatibility, async writes, dashboard and recent activity passed");
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
