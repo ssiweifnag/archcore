@@ -27,6 +27,8 @@
     "db:identity:staging": "node scripts/import-identity-json-to-postgres.mjs --apply",
     "db:metrics:dry-run": "node scripts/import-metrics-json-to-postgres.mjs",
     "db:metrics:staging": "node scripts/import-metrics-json-to-postgres.mjs --apply",
+    "db:cases:dry-run": "node scripts/import-cases-json-to-postgres.mjs",
+    "db:cases:staging": "node scripts/import-cases-json-to-postgres.mjs --apply",
     "test:metrics-runtime": "node tests/metrics-runtime-contract.mjs",
     "test:postgres": "node tests/postgres-integration.mjs",
     "test:auth-postgres": "node tests/auth-postgres-contract.mjs",
