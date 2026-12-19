@@ -54,6 +54,8 @@ jobs:
         run: npm run test:auth-postgres
       - name: Runtime authentication compatibility
         run: npm run test:auth-runtime
+      - name: Product metrics JSON compatibility
+        run: npm run test:metrics-runtime
       - name: Repository contract
         run: npm run test:repository
       - name: Database migration safety
