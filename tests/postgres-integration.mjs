@@ -158,9 +158,18 @@ try {
   assert.equal((await customCases.customCaseStatus()).count, 2);
   await customCases.removeCustomCase("C997", { by: "ci" });
   assert.equal(LIBRARY_BY_ID.has("C997"), false);
-  const addedAuto = await autoCases.autoAddBatch(1);
-  assert.equal(addedAuto.length, 1);
-  assert.equal((await autoCases.autoCaseStatus()).addedCount, 2);
+  const concurrentCustom = await Promise.all(CASE_POOL.slice(3, 8).map(({ id, ...record }, index) =>
+    customCases.addCustomCase({ ...record, name: `Concurrent custom ${index}`, en: `Concurrent Custom ${index}` }, { by: "ci" })
+  ));
+  assert.equal(new Set(concurrentCustom.map((item) => item.id)).size, 5);
+  assert.equal(concurrentCustom.every((item) => LIBRARY_BY_ID.has(item.id)), true);
+  await Promise.all(concurrentCustom.map((item) => customCases.removeCustomCase(item.id, { by: "ci" })));
+  const concurrentAuto = await Promise.all([
+    autoCases.autoAddNext({ by: "ci" }),
+    autoCases.autoAddNext({ by: "ci" })
+  ]);
+  assert.equal(new Set(concurrentAuto.map((item) => item.entry.id)).size, 2);
+  assert.equal((await autoCases.autoCaseStatus()).addedCount, 3);
   assert.equal(LIBRARY.length >= 69, true);
   assert.equal(await metrics.interactionCount(), 2);
   await metrics.trackPageview("/pg-page", "/home");
