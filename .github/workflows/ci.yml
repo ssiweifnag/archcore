@@ -64,5 +64,7 @@ jobs:
         run: npm run test:storage-safety
       - name: Existing smoke test
         run: npm test
+      - name: Admin console content and telemetry regression
+        run: npm run test:admin
       - name: JSON runtime API and history CRUD regression
         run: node tests/run-smoke.mjs tests/smoke-api.mjs 4391
