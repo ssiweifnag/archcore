@@ -8,6 +8,7 @@ import { ensureOwner, usesDefaultOwnerPassword } from "./lib/auth.mjs";
 import { initializeAuthRuntime, storageDriver } from "./lib/auth-runtime.mjs";
 import { initAutoCases, startAutoCaseScheduler, stopAutoCaseScheduler } from "./lib/case-autogen.mjs";
 import { initCustomCases } from "./lib/custom-cases.mjs";
+import { assertPostgresManagedCasesReady } from "./lib/case-storage-runtime.mjs";
 import { initCourses } from "./lib/courses-overrides.mjs";
 import { initMcpSkills } from "./lib/mcp-skills.mjs";
 import { nvidiaConfig } from "./lib/nvidia.mjs";
@@ -22,12 +23,13 @@ const HOST = process.env.HOST || "0.0.0.0";
 
 if (storageDriver() === "json") ensureOwner();
 await initializeAuthRuntime();
+await assertPostgresManagedCasesReady();
 const otelExporter = initTelemetry();
 const router = registerRoutes(new Router());
-const customRestored = initCustomCases();
+const customRestored = await initCustomCases();
 const coursesRestored = initCourses();
-const autoRestored = initAutoCases();
-const autoStatus = startAutoCaseScheduler();
+const autoRestored = await initAutoCases();
+const autoStatus = await startAutoCaseScheduler();
 const mcpStatus = initMcpSkills();
 
 function apiNotFound(res, methodNotAllowed) {
