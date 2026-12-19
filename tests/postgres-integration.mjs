@@ -7,6 +7,7 @@ import { createUsersRepository } from "../lib/repositories/users-postgres.mjs";
 import { createCreditsRepository } from "../lib/repositories/credits-postgres.mjs";
 import { createMetricsRepository } from "../lib/repositories/metrics-postgres.mjs";
 import { createArchitectureCasesRepository } from "../lib/repositories/architecture-cases-postgres.mjs";
+import { COURSES, PROGRAM, IMPORTANT_COURSES } from "../data/courses.mjs";
 import { CASE_POOL } from "../data/case-pool.mjs";
 import { LIBRARY, LIBRARY_BY_ID } from "../lib/library.mjs";
 import { query, closeDatabase } from "../lib/db/postgres.mjs";
@@ -283,11 +284,40 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] runtime auth, guarded history/feedback/metrics/case imports, normalized managed cases and metrics, custom/auto case CRUD, feedback concurrency, history isolation, credits/idempotency/grant reversal/session revocation passed");
+  // Curriculum import/startup guard and normalized PostgreSQL CRUD.
+  const courseSourceSha = crypto.createHash("sha256").update(Buffer.concat([
+    Buffer.from("{}"),
+    Buffer.from(JSON.stringify({ programme: PROGRAM, courses: COURSES, important: IMPORTANT_COURSES }))
+  ])).digest("hex");
+  const initialCourseState = { base: "fcu-114", edits: {}, added: [], deleted: [], important: null, updatedAt: null, updatedBy: null };
+  await query("INSERT INTO course_curriculum_state(id,programme_id,curriculum_base,important_courses,legacy_overrides) VALUES($1,$2,$3,NULL,$4::jsonb)",
+    ["fcu-114-p01", PROGRAM.id, "fcu-114", JSON.stringify(initialCourseState)]);
+  await query("INSERT INTO course_curriculum_imports(id,source_sha256,imported_courses) VALUES($1,$2,0)", ["fcu-114-p01", courseSourceSha]);
+  const courseOverrides = await import("../lib/courses-overrides.mjs");
+  const initializedCourses = await courseOverrides.initCourses();
+  assert.equal(initializedCourses.total, COURSES.length);
+  const addedCourse = await courseOverrides.addCourse({
+    code: "CI-PG-2026", name: "CI PostgreSQL Course", en: "CI PostgreSQL Course", credits: 2, hours: 32,
+    year: 1, term: "上學期", nature: "選修", majorClass: "理論課", direction: "人文類", type: "理論類",
+    assessment: "考查", teacher: "CI", series: "", pre: [COURSES[0].name], core: false, abilities: [], books: [], desc: "", descEn: ""
+  }, { by: "ci" });
+  assert.equal(addedCourse.id, "u001");
+  assert.equal((await query("SELECT count(*)::int AS n FROM courses WHERE programme_id=$1", [PROGRAM.id])).rows[0].n, COURSES.length + 1);
+  assert.equal((await query("SELECT count(*)::int AS n FROM course_prerequisites WHERE course_id=$1", [addedCourse.id])).rows[0].n, 1);
+  await courseOverrides.updateCourse(addedCourse.id, { teacher: "CI Updated" }, { by: "ci" });
+  assert.equal(courseOverrides.getCourses().find((item) => item.id === addedCourse.id).teacher, "CI Updated");
+  await courseOverrides.removeCourse(addedCourse.id, { by: "ci" });
+  assert.equal((await query("SELECT count(*)::int AS n FROM courses WHERE programme_id=$1", [PROGRAM.id])).rows[0].n, COURSES.length);
+  assert.equal((await query("SELECT imported_courses FROM course_curriculum_imports WHERE id=$1", ["fcu-114-p01"])).rows[0].imported_courses, COURSES.length);
+  console.log("[postgres-integration] runtime auth, guarded history/feedback/metrics/case/course imports, normalized managed cases/metrics/curriculum, course CRUD/prerequisites, custom/auto case CRUD, feedback concurrency, history isolation, credits/idempotency/grant reversal/session revocation passed");
 } finally {
   await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history', 'feedback')");
   await query("DELETE FROM architecture_cases WHERE metadata->>'managed_kind' IN ('custom','auto')");
   await query("DELETE FROM architecture_case_imports");
+  await query("DELETE FROM course_prerequisites WHERE course_id IN (SELECT id FROM courses WHERE programme_id = 'p01') OR prerequisite_course_id IN (SELECT id FROM courses WHERE programme_id = 'p01')");
+  await query("DELETE FROM courses WHERE programme_id = 'p01'");
+  await query("DELETE FROM course_curriculum_state WHERE id = 'fcu-114-p01'");
+  await query("DELETE FROM course_curriculum_imports WHERE id = 'fcu-114-p01'");
   await query("DELETE FROM product_metrics_imports WHERE store_name = 'metrics'");
   await query("DELETE FROM product_metrics");
   fs.rmSync(testDataDir, { recursive: true, force: true });
