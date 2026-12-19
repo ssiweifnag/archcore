@@ -13,6 +13,7 @@ import { initCourses } from "./lib/courses-overrides.mjs";
 import { assertPostgresCoursesReady } from "./lib/course-storage-runtime.mjs";
 import { initLinks } from "./lib/links.mjs";
 import { initMcpSkills } from "./lib/mcp-skills.mjs";
+import { initRuntimeSettings } from "./lib/runtime-settings.mjs";
 import { nvidiaConfig } from "./lib/nvidia.mjs";
 import { log } from "./lib/log.mjs";
 import {
@@ -24,6 +25,7 @@ const PORT = Number.parseInt(process.env.PORT || "4173", 10);
 const HOST = process.env.HOST || "0.0.0.0";
 
 if (storageDriver() === "json") ensureOwner();
+await initRuntimeSettings();
 await initializeAuthRuntime();
 await assertPostgresManagedCasesReady();
 await assertPostgresCoursesReady();
