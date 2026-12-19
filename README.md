@@ -740,3 +740,14 @@ Owner CRUD (add, edit, remove, reset, bulk replace and key-course selection) wri
 ### MCP outbound SSRF hardening
 
 External MCP calls now resolve every A/AAAA address before connecting, reject private, loopback, link-local, reserved, multicast and non-global address ranges (including IPv4-mapped IPv6), then pin the selected validated address to the outbound socket lookup. This prevents DNS rebinding between validation and connection. Redirects are limited to HTTP 307/308, each destination is resolved and validated again, HTTPS downgrade is rejected, and responses are capped at 1 MiB. DNS and socket timeouts are bounded. Keep `ARCHCORE_MCP_ALLOW_PRIVATE=0` (the default) in public deployments; enabling it bypasses private-address protection and is intended only for isolated local tests/internal networks. The MCP SSRF address contract and existing local-mock JSON-RPC smoke test run in CI.
+
+
+### External links PostgreSQL migration (staged)
+
+Owner-managed About-page links now use the normalized `external_links` table when PostgreSQL is selected. The importer is read-only by default:
+
+```bash
+npm run db:links:dry-run
+```
+
+Staging apply requires the general database guards plus `ARCHCORE_LINKS_IMPORT_TARGET=staging` and `ARCHCORE_LINKS_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY`. The source `links.json` SHA-256 is recorded in `admin_config_imports`; PostgreSQL startup refuses to hide an existing legacy file when its import marker is missing or its checksum has changed. Owner create/update/delete operations are persisted transactionally and serialized within one process. Admin backup bundles include the external-link snapshot, but do not replace a full PostgreSQL database backup.
