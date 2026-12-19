@@ -50,6 +50,8 @@ jobs:
         run: npm run db:migrate
       - name: PostgreSQL integration tests
         run: npm run test:postgres
+      - name: PostgreSQL curriculum runtime
+        run: npm run test:courses-postgres
       - name: PostgreSQL authentication contract
         run: npm run test:auth-postgres
       - name: Runtime authentication compatibility
