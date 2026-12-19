@@ -72,7 +72,7 @@ async function main() {
   const legacy = await readLegacy();
   const checksumInput = Buffer.concat([legacy.raw, Buffer.from(JSON.stringify({ programme: PROGRAM, courses: COURSES, important: IMPORTANT_COURSES }))]);
   const checksum = crypto.createHash("sha256").update(checksumInput).digest("hex");
-  const state = legacy.value.base === BASE ? legacy.value : {};
+  const state = legacy.value.base === BASE ? legacy.value : { base: BASE, edits: {}, added: [], deleted: [], important: null, updatedAt: new Date().toISOString(), updatedBy: "migration" };
   const { courses, byName } = buildCourses(state);
   const important = Array.isArray(state.important) ? state.important : IMPORTANT_COURSES;
   const validNames = new Set(courses.map((c) => c.name));
@@ -114,7 +114,7 @@ async function main() {
       await client.query(
         `INSERT INTO course_curriculum_state(id,programme_id,curriculum_base,important_courses,legacy_overrides)
          VALUES($1,$2,$3,$4::jsonb,$5::jsonb)`,
-        [IMPORT_ID, PROGRAM.id, BASE, JSON.stringify(important), JSON.stringify(legacy.value)]
+        [IMPORT_ID, PROGRAM.id, BASE, JSON.stringify(important), JSON.stringify(state)]
       );
       await client.query(
         "INSERT INTO course_curriculum_imports(id,source_sha256,imported_courses) VALUES($1,$2,$3)",
