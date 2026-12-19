@@ -35,7 +35,8 @@
     "test:postgres": "node tests/postgres-integration.mjs",
     "test:auth-postgres": "node tests/auth-postgres-contract.mjs",
     "test:auth-runtime": "node tests/auth-runtime-contract.mjs",
-    "test:courses-postgres": "node tests/courses-postgres-runtime.mjs"
+    "test:courses-postgres": "node tests/courses-postgres-runtime.mjs",
+    "test:mcp-ssrf": "node tests/mcp-ssrf-contract.mjs"
   },
   "engines": {
     "node": ">=20"
