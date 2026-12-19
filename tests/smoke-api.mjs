@@ -21,7 +21,12 @@ const check = (label, cond, extra = "") => {
 
 console.log("Smoke test against", B);
 
-let r = await j("GET", "/api/health");
+let r = await j("GET", "/healthz");
+check("process liveness", r.status === 200 && r.data.status === "ok");
+r = await j("GET", "/readyz");
+check("persistence readiness", r.status === 200 && r.data.status === "ready" && ["json", "postgres"].includes(r.data.storage));
+
+r = await j("GET", "/api/health");
 check("health", r.status === 200 && r.data.status === "ok");
 
 const uname = "tester_" + Math.random().toString(36).slice(2, 8);
