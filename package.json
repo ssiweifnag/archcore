@@ -42,7 +42,10 @@
     "test:links-postgres": "node tests/links-postgres-runtime.mjs",
     "db:mcp:dry-run": "node scripts/import-mcp-skills-json-to-postgres.mjs",
     "db:mcp:staging": "node scripts/import-mcp-skills-json-to-postgres.mjs --apply",
-    "test:mcp-postgres": "node tests/mcp-skills-postgres-runtime.mjs"
+    "test:mcp-postgres": "node tests/mcp-skills-postgres-runtime.mjs",
+    "db:settings:dry-run": "node scripts/import-settings-json-to-postgres.mjs",
+    "db:settings:staging": "node scripts/import-settings-json-to-postgres.mjs --apply",
+    "test:settings-postgres": "node tests/runtime-settings-postgres.mjs"
   },
   "engines": {
     "node": ">=20"
