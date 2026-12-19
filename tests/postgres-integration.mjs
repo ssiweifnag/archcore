@@ -6,6 +6,9 @@ import path from "node:path";
 import { createUsersRepository } from "../lib/repositories/users-postgres.mjs";
 import { createCreditsRepository } from "../lib/repositories/credits-postgres.mjs";
 import { createMetricsRepository } from "../lib/repositories/metrics-postgres.mjs";
+import { createArchitectureCasesRepository } from "../lib/repositories/architecture-cases-postgres.mjs";
+import { CASE_POOL } from "../data/case-pool.mjs";
+import { LIBRARY, LIBRARY_BY_ID } from "../lib/library.mjs";
 import { query, closeDatabase } from "../lib/db/postgres.mjs";
 
 const expected = process.env.ARCHCORE_DB_EXPECTED_NAME;
@@ -27,6 +30,10 @@ const domainStore = await import("../lib/domain-store-runtime.mjs");
 const feedback = await import("../lib/feedback.mjs");
 const metrics = await import("../lib/metrics.mjs");
 const metricsRepo = createMetricsRepository();
+const caseRepo = createArchitectureCasesRepository();
+const caseRuntime = await import("../lib/case-storage-runtime.mjs");
+const customCases = await import("../lib/custom-cases.mjs");
+const autoCases = await import("../lib/case-autogen.mjs");
 const users = createUsersRepository();
 const credits = createCreditsRepository();
 const ids = [];
@@ -105,6 +112,11 @@ try {
   fs.writeFileSync(path.join(testDataDir, "search_history.json"), JSON.stringify(legacySearch));
   fs.writeFileSync(path.join(testDataDir, "feedback.json"), JSON.stringify(legacyFeedback));
   fs.writeFileSync(path.join(testDataDir, "metrics.json"), JSON.stringify(legacyMetrics));
+  const customRecord = { ...CASE_POOL[0], id: "C998", name: "CI custom architecture case", en: "CI Custom Architecture Case" };
+  const legacyCustom = { items: [{ record: customRecord, addedAt: new Date().toISOString(), addedBy: "ci" }] };
+  const legacyAuto = { added: [{ id: CASE_POOL[1].id, title: CASE_POOL[1].name, titleEn: CASE_POOL[1].en, addedAt: new Date().toISOString(), by: "manual" }], lastRunAt: new Date().toISOString() };
+  fs.writeFileSync(path.join(testDataDir, "custom_cases.json"), JSON.stringify(legacyCustom));
+  fs.writeFileSync(path.join(testDataDir, "auto_cases.json"), JSON.stringify(legacyAuto));
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /planning_history data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["planning_history", JSON.stringify(legacyPlanning), "a".repeat(64)]);
@@ -122,6 +134,34 @@ try {
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /metrics.json changed after import/);
   fs.writeFileSync(path.join(testDataDir, "metrics.json"), JSON.stringify(legacyMetrics));
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
+  await assert.rejects(() => caseRuntime.assertPostgresManagedCasesReady(), /guarded import of custom_cases/);
+  const customRaw = fs.readFileSync(path.join(testDataDir, "custom_cases.json"));
+  const autoRaw = fs.readFileSync(path.join(testDataDir, "auto_cases.json"));
+  const checksums = {
+    custom_cases: crypto.createHash("sha256").update(customRaw).digest("hex"),
+    auto_cases: crypto.createHash("sha256").update(autoRaw).digest("hex")
+  };
+  const autoRecords = Object.fromEntries(CASE_POOL.map((record) => [record.id, record]));
+  await caseRepo.importLegacySnapshots({ custom: legacyCustom, auto: legacyAuto, autoRecords, checksums });
+  fs.writeFileSync(path.join(testDataDir, "custom_cases.json"), JSON.stringify({ ...legacyCustom, changed: true }));
+  await assert.rejects(() => caseRuntime.assertPostgresManagedCasesReady(), /custom_cases.json changed after import/);
+  fs.writeFileSync(path.join(testDataDir, "custom_cases.json"), customRaw);
+  assert.equal((await caseRuntime.assertPostgresManagedCasesReady()).checked.length, 2);
+  assert.equal((await caseRuntime.readManagedCases("custom")).items[0].record.id, "C998");
+  assert.equal((await caseRuntime.readManagedCases("auto")).added[0].id, CASE_POOL[1].id);
+  assert.equal((await customCases.initCustomCases()).restored, 1);
+  assert.equal((await autoCases.initAutoCases()).restored, 1);
+  assert.equal(LIBRARY_BY_ID.has("C998"), true);
+  assert.equal(LIBRARY_BY_ID.has(CASE_POOL[1].id), true);
+  await customCases.addCustomCase({ ...CASE_POOL[2], id: "C997", name: "CI newly added case", en: "CI Newly Added Case" }, { by: "ci" });
+  assert.equal(LIBRARY_BY_ID.has("C997"), true);
+  assert.equal((await customCases.customCaseStatus()).count, 2);
+  await customCases.removeCustomCase("C997", { by: "ci" });
+  assert.equal(LIBRARY_BY_ID.has("C997"), false);
+  const addedAuto = await autoCases.autoAddBatch(1);
+  assert.equal(addedAuto.length, 1);
+  assert.equal((await autoCases.autoCaseStatus()).addedCount, 2);
+  assert.equal(LIBRARY.length >= 69, true);
   assert.equal(await metrics.interactionCount(), 2);
   await metrics.trackPageview("/pg-page", "/home");
   await metrics.trackEvent("course_qa", "student", { lang: "zh" });
@@ -235,9 +275,11 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] runtime auth, fail-closed history/feedback/metrics import guards, normalized PostgreSQL metrics and dashboard, concurrent feedback create/update, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
+  console.log("[postgres-integration] runtime auth, guarded history/feedback/metrics/case imports, normalized managed cases and metrics, custom/auto case CRUD, feedback concurrency, history isolation, credits/idempotency/grant reversal/session revocation passed");
 } finally {
   await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history', 'feedback')");
+  await query("DELETE FROM architecture_cases WHERE metadata->>'managed_kind' IN ('custom','auto')");
+  await query("DELETE FROM architecture_case_imports");
   await query("DELETE FROM product_metrics_imports WHERE store_name = 'metrics'");
   await query("DELETE FROM product_metrics");
   fs.rmSync(testDataDir, { recursive: true, force: true });
