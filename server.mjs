@@ -3,6 +3,7 @@
 import http from "node:http";
 import { Router, sendJson, sendError, setBaseHeaders, clientIp } from "./lib/http.mjs";
 import { serveStatic } from "./lib/static.mjs";
+import { checkDatabase } from "./lib/db/postgres.mjs";
 import { registerRoutes } from "./lib/api.mjs";
 import { ensureOwner, usesDefaultOwnerPassword } from "./lib/auth.mjs";
 import { initializeAuthRuntime, storageDriver } from "./lib/auth-runtime.mjs";
@@ -58,11 +59,29 @@ const server = http.createServer(async (req, res) => {
   }
   const pathname = url.pathname;
 
-  // Lightweight health probe for container platforms / load balancers.
-  if ((req.method === "GET" || req.method === "HEAD") && (pathname === "/healthz" || pathname === "/readyz")) {
+  // Liveness is process-only; readiness also verifies the configured persistence backend.
+  if ((req.method === "GET" || req.method === "HEAD") && pathname === "/healthz") {
     tctx.route = pathname;
     tctx.path = pathname;
     sendJson(res, 200, { success: true, status: "ok", service: "archcore", time: new Date().toISOString() });
+    return;
+  }
+  if ((req.method === "GET" || req.method === "HEAD") && pathname === "/readyz") {
+    tctx.route = pathname;
+    tctx.path = pathname;
+    const driver = storageDriver();
+    try {
+      const database = driver === "postgres" ? await checkDatabase() : null;
+      if (driver !== "json" && driver !== "postgres") throw new Error(`Unsupported storage driver: ${driver}`);
+      sendJson(res, 200, {
+        success: true, status: "ready", service: "archcore", storage: driver,
+        ...(database ? { database: database.database } : {}),
+        time: new Date().toISOString()
+      });
+    } catch (err) {
+      log.error("readiness", "dependency check failed", { storage: driver, error: err.message });
+      sendJson(res, 503, { success: false, status: "not_ready", service: "archcore", storage: driver, error: "PERSISTENCE_UNAVAILABLE" });
+    }
     return;
   }
 
