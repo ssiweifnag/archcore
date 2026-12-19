@@ -46,12 +46,13 @@ function startServer(extraEnv) {
   let log = "";
   child.stdout.on("data", (d) => { log += d.toString(); });
   child.stderr.on("data", (d) => { log += d.toString(); });
+  child.archcoreLog = () => log;
   return { child, log: () => log };
 }
 
 async function waitUp(child) {
   for (let i = 0; i < 80; i += 1) {
-    if (child.exitCode !== null) throw new Error("server exited early");
+    if (child.exitCode !== null) throw new Error(`server exited early (${child.exitCode}): ${child.archcoreLog ? child.archcoreLog() : "no captured logs"}`);
     try { const r = await fetch(`${B}/healthz`); if (r.ok) return true; } catch { /* not up yet */ }
     await sleep(100);
   }
