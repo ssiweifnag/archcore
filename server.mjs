@@ -34,7 +34,7 @@ const coursesRestored = await initCourses();
 const linksRestored = await initLinks();
 const autoRestored = await initAutoCases();
 const autoStatus = await startAutoCaseScheduler();
-const mcpStatus = initMcpSkills();
+const mcpStatus = await initMcpSkills();
 
 function apiNotFound(res, methodNotAllowed) {
   if (methodNotAllowed) sendJson(res, 405, { success: false, error: "METHOD_NOT_ALLOWED", message: "Method not allowed for this endpoint." });
