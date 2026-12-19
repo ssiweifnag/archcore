@@ -29,15 +29,13 @@
     "db:metrics:staging": "node scripts/import-metrics-json-to-postgres.mjs --apply",
     "db:cases:dry-run": "node scripts/import-cases-json-to-postgres.mjs",
     "db:cases:staging": "node scripts/import-cases-json-to-postgres.mjs --apply",
+    "db:courses:dry-run": "node scripts/import-courses-json-to-postgres.mjs",
+    "db:courses:staging": "node scripts/import-courses-json-to-postgres.mjs --apply",
     "test:metrics-runtime": "node tests/metrics-runtime-contract.mjs",
     "test:postgres": "node tests/postgres-integration.mjs",
     "test:auth-postgres": "node tests/auth-postgres-contract.mjs",
     "test:auth-runtime": "node tests/auth-runtime-contract.mjs"
   },
-  "engines": {
-    "node": ">=20"
-  },
-  "dependencies": {
-    "pg": "^8.16.3"
-  }
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.16.3" }
 }
