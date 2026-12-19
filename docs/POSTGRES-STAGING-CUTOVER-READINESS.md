@@ -85,3 +85,35 @@ A PostgreSQL-native backup (for example, a staging-only `pg_dump` artifact) may 
 ## Safety boundary
 
 This audit makes no changes to `main`, production services, production environment variables or production data. The existing upgrade branch and draft PR remain unmerged. The preservation branch is a source-code snapshot, not a database backup.
+
+
+## Runtime persistence inventory (follow-up)
+
+The following inventory is based on the active branch source review. It is a code-path classification, not a claim that every listed store is fully normalized or cut over.
+
+| Runtime data / file | Main code path | Current persistence assessment | Cutover classification |
+|---|---|---|---|
+| `users.json` | `lib/auth.mjs`, `lib/auth-runtime.mjs` | Legacy synchronous account/auth functions still read and write JSON; PostgreSQL identity/auth runtime exists separately. | **Blocking** until every route and bootstrap path uses the same PostgreSQL identity repository and JSON mode remains explicitly isolated. |
+| User credit balance and bounded ledger | `lib/auth.mjs`, `lib/credits-runtime.mjs`, credit repositories | Legacy balance changes are embedded in user records; normalized PostgreSQL credits/ledger path exists. | **Blocking** until all grant/spend/admin paths and parity checks use normalized accounts and immutable ledger entries. |
+| `credit_grants.json` | `lib/credit-grants.mjs` | Direct JSON read/write remains in the legacy grant module; PostgreSQL credits repository does not by itself prove grant-history route parity. | **Blocking**; verify grants, reversals, idempotency and ledger reconciliation. |
+| `metrics.json` | `lib/metrics.mjs` | Has explicit JSON/PostgreSQL driver selection and a guarded import/readiness check. | Migrated path exists; verify every telemetry caller awaits writes and imported row/checksum parity. |
+| `planning_history.json`, `search_history.json` | `lib/routes/auth.mjs`, `lib/domain-store-runtime.mjs` | Route path uses async domain store for the three allow-listed domains; legacy route/module references also exist. | Partially migrated; ensure no active route bypasses adapter and preserve per-user ownership. |
+| `feedback.json` | `lib/feedback.mjs`, `lib/domain-store-runtime.mjs` | Async domain-store adapter supports PostgreSQL and guarded import. | Migrated adapter exists; verify route coverage and readiness/import checksum policy. |
+| `links.json` | `lib/links.mjs`, `lib/links-storage-runtime.mjs` | PostgreSQL-specific read/write and startup validation are present; JSON remains compatibility mode. | Migrated path exists; verify restore and all mutations against PostgreSQL. |
+| `mcp_skills.json` | `lib/mcp-skills.mjs`, MCP storage runtime | PostgreSQL registry adapter and snapshot/restore path exist. | Migrated path exists; verify custom skill/tool metadata parity and restore. |
+| `courses.json` / course overrides | `lib/courses-overrides.mjs`, course runtime/repository | PostgreSQL curriculum runtime and import path exist; legacy JSON overrides remain in compatibility mode. | Migrated path exists; verify built-in curriculum version, edits, additions, deletions and important-course list parity. |
+| `custom_cases.json` | `lib/custom-cases.mjs`, case repository/runtime | PostgreSQL managed-case adapter exists, but the legacy custom-case module retains JSON operations. | **Blocking** until active API routes and startup restore use the normalized repository consistently. |
+| `auto_cases.json` | `lib/case-autogen.mjs` | Automatic additions are persisted via the JSON store in the legacy module; no complete PostgreSQL route/runtime parity established by this audit. | **Blocking**; either migrate or formally classify as disabled/file-backed and exclude it from PostgreSQL-only claims. |
+| `settings.json` / encrypted runtime settings | `lib/runtime-settings.mjs`, settings repository | PostgreSQL encrypted settings adapter/import/restore exists; legacy JSON path remains for JSON mode. | Migrated path exists; verify key custody, ciphertext integrity, all setting consumers and restore with separately preserved encryption key. |
+| `secret.key` | `lib/auth.mjs` | Filesystem secret used for signing tokens; not ordinary JSON store and not a PostgreSQL row. | **Intentionally external secret** only if documented and backed up securely; define rotation/session invalidation and shared-instance behavior. |
+| Backup bundles and backup directory | `lib/backup.mjs` | Filesystem JSON backup. PostgreSQL mode currently adds selected domain snapshots, not a complete normalized database export. | **Blocking** for full recovery; add authoritative PostgreSQL-native backup plus verified fresh-database restore. |
+| Built-in curriculum, case pool, static assets | `data/*.mjs`, `public/**` | Source-controlled immutable content, not user runtime persistence. | **Intentionally file/source-backed**; no database migration required unless runtime editing is introduced. |
+| Rate-limit state and process caches | `lib/ratelimit.mjs`, module-local caches | Process memory, not durable JSON store. | Operational design item; multi-instance deployments need shared/distributed rate limiting if cross-instance consistency is required. |
+
+### Inventory completion gates
+
+- Confirm active imports and route registrations for each legacy module; an adapter existing in the repository is not sufficient evidence that it is the active path.
+- Search all runtime imports of `load`, `set`, and `save` on the upgrade branch, then record each store key and whether it is mutable at runtime.
+- Add a PostgreSQL-only route test that fails if any mutable domain reads or writes through the JSON store.
+- Add a store manifest generated from code/tests and compare it against importer coverage, readiness checks, backup coverage and restore coverage.
+- Keep the application in JSON mode by default until all mutable domains have passed these gates; do not use a partial PostgreSQL driver switch as a full cutover.
