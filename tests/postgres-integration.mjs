@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createUsersRepository } from "../lib/repositories/users-postgres.mjs";
 import { createCreditsRepository } from "../lib/repositories/credits-postgres.mjs";
+import { createMetricsRepository } from "../lib/repositories/metrics-postgres.mjs";
 import { query, closeDatabase } from "../lib/db/postgres.mjs";
 
 const expected = process.env.ARCHCORE_DB_EXPECTED_NAME;
@@ -24,6 +25,8 @@ process.env.ARCHCORE_STORAGE_DRIVER = "postgres";
 const authRuntime = await import("../lib/auth-runtime.mjs");
 const domainStore = await import("../lib/domain-store-runtime.mjs");
 const feedback = await import("../lib/feedback.mjs");
+const metrics = await import("../lib/metrics.mjs");
+const metricsRepo = createMetricsRepository();
 const users = createUsersRepository();
 const credits = createCreditsRepository();
 const ids = [];
@@ -97,9 +100,11 @@ try {
   const legacyPlanning = { legacy_user: [{ id: "legacy_plan", title: "Imported plan" }] };
   const legacySearch = { legacy_user: [{ id: "legacy_search", query: "Imported search" }] };
   const legacyFeedback = [{ id: "legacy_feedback", content: "Imported feedback", status: "待處理" }];
+  const legacyMetrics = { pageviews: [{ t: Date.now(), path: "/legacy-imported", ref: "json" }], events: [{ id: "legacy_metric_event", t: Date.now(), type: "legacy", name: "imported", meta: { source: "json" } }] };
   fs.writeFileSync(path.join(testDataDir, "planning_history.json"), JSON.stringify(legacyPlanning));
   fs.writeFileSync(path.join(testDataDir, "search_history.json"), JSON.stringify(legacySearch));
   fs.writeFileSync(path.join(testDataDir, "feedback.json"), JSON.stringify(legacyFeedback));
+  fs.writeFileSync(path.join(testDataDir, "metrics.json"), JSON.stringify(legacyMetrics));
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /planning_history data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["planning_history", JSON.stringify(legacyPlanning), "a".repeat(64)]);
@@ -109,7 +114,20 @@ try {
   await assert.rejects(() => authRuntime.initializeAuthRuntime(), /feedback data/);
   await query("INSERT INTO app_kv_store(store_name, payload, source_sha256, imported_at, updated_at) VALUES ($1, $2::jsonb, $3, now(), now())",
     ["feedback", JSON.stringify(legacyFeedback), "c".repeat(64)]);
+  await assert.rejects(() => authRuntime.initializeAuthRuntime(), /guarded import of legacy metrics/);
+  const legacyMetricsSha = crypto.createHash("sha256").update(JSON.stringify(legacyMetrics)).digest("hex");
+  await metricsRepo.importLegacySnapshot({ ...legacyMetrics, sourceSha256: legacyMetricsSha });
+  await assert.rejects(() => metricsRepo.importLegacySnapshot({ ...legacyMetrics, sourceSha256: "f".repeat(64) }), /different legacy metrics snapshot/);
   assert.equal((await authRuntime.initializeAuthRuntime()).driver, "postgres");
+  assert.equal(await metrics.interactionCount(), 2);
+  await metrics.trackPageview("/pg-page", "/home");
+  await metrics.trackEvent("course_qa", "student", { lang: "zh" });
+  assert.equal(await metrics.interactionCount(), 4);
+  const metricsDashboard = await metrics.dashboard(14);
+  assert.equal(metricsDashboard.pageviews.allTime, 2);
+  assert.equal(metricsDashboard.events.allTime, 2);
+  assert.equal(metricsDashboard.topPages.some((item) => item.path === "/pg-page"), true);
+  assert.equal((await metrics.recentActivity(1))[0].kind, "event");
   assert.equal((await domainStore.readDomainStore("planning_history")).legacy_user[0].id, "legacy_plan");
   assert.equal((await domainStore.readDomainStore("search_history")).legacy_user[0].id, "legacy_search");
   assert.equal((await feedback.listFeedback()).items[0].id, "legacy_feedback");
@@ -208,9 +226,11 @@ try {
   assert.equal(passwordChanged.tokenVersion, 3);
   assert.equal(passwordChanged.salt, "new-salt");
   assert.equal(await users.findActiveSession(passwordSession.hash), null);
-  console.log("[postgres-integration] runtime auth, fail-closed history/feedback import guard, concurrent feedback create/update, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
+  console.log("[postgres-integration] runtime auth, fail-closed history/feedback/metrics import guards, normalized PostgreSQL metrics and dashboard, concurrent feedback create/update, history-store isolation/concurrent updates, concurrent credits, idempotency, grant reversal and session revocation passed");
 } finally {
   await query("DELETE FROM app_kv_store WHERE store_name IN ('planning_history', 'search_history', 'feedback')");
+  await query("DELETE FROM product_metrics_imports WHERE store_name = 'metrics'");
+  await query("DELETE FROM product_metrics");
   fs.rmSync(testDataDir, { recursive: true, force: true });
   for (const id of ids) {
     await query("DELETE FROM credit_grants WHERE user_id = $1", [id]);
