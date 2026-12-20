@@ -14,6 +14,11 @@ export class ApiError extends Error {
 
 export function getToken() { return token; }
 
+export function createIdempotencyKey() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `archcore-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
 export function setToken(next) {
   token = next || "";
   try {
@@ -38,8 +43,10 @@ async function parseError(res) {
   return new ApiError(res.status, code, (data && data.message) || res.statusText || code);
 }
 
-export async function api(path, { method = "GET", body, signal, quiet401 = false } = {}) {
-  const headers = authHeaders(body !== undefined ? { "Content-Type": "application/json" } : {});
+export async function api(path, { method = "GET", body, signal, quiet401 = false, idempotencyKey } = {}) {
+  const extraHeaders = body !== undefined ? { "Content-Type": "application/json" } : {};
+  if (idempotencyKey) extraHeaders["Idempotency-Key"] = idempotencyKey;
+  const headers = authHeaders(extraHeaders);
   let res;
   try {
     res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal });
@@ -68,12 +75,12 @@ export const patch = (path, body = {}, opts = {}) => api(path, { ...opts, method
 export const del = (path, opts = {}) => api(path, { ...opts, method: "DELETE" });
 
 // POST and consume an NDJSON stream, invoking onEvent(obj) for each line.
-export async function apiStream(path, body, onEvent, { signal } = {}) {
+export async function apiStream(path, body, onEvent, { signal, idempotencyKey } = {}) {
   let res;
   try {
     res = await fetch(path, {
       method: "POST",
-      headers: authHeaders({ "Content-Type": "application/json" }),
+      headers: authHeaders({ "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }),
       body: JSON.stringify(body),
       signal
     });
