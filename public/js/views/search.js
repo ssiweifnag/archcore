@@ -3,7 +3,7 @@
 
 import { addDict, t, pick, getLang, errText, parens } from "../i18n.js";
 import { h, svgIcon, ICONS, toast, openModal, lightbox, loadingRow, errorBox, fmtDate, fmtNum, debounce, engineChip } from "../ui.js";
-import { get, post, del } from "../api.js";
+import { get, post, del, createIdempotencyKey } from "../api.js";
 import { setCredits } from "../state.js";
 import { route } from "../router.js";
 import { featuresFromImage, featuresFromSketch, loadImageFile, loadImageUrl } from "../lib/features.js";
@@ -614,7 +614,7 @@ function renderSearch(mount, query) {
     st.summarizing = true;
     renderResultsHead();
     try {
-      const res = await post("/api/legacy/summarize", { query: st.query.trim() || st.label, results: st.results.slice(0, 10), lang: getLang() });
+      const res = await post("/api/legacy/summarize", { query: st.query.trim() || st.label, results: st.results.slice(0, 10), lang: getLang() }, { idempotencyKey: createIdempotencyKey() });
       if (disposed) return;
       if (typeof res.credits === "number" || typeof res.credits === "string") setCredits(res.credits);
       st.summary = res.summary || "";
