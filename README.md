@@ -68,6 +68,7 @@ npm run start:env           # 以 node --env-file=.env 啟動
 | `ARCHCORE_NVIDIA_TIMEOUT_MS` | `45000` | 上游請求逾時（毫秒，範圍 2000–180000） |
 | `ARCHCORE_NVIDIA_MAX_TOKENS` | `2048` | 總結／問答的回覆 token 上限（64–8192） |
 | `ARCHCORE_NVIDIA_PLAN_MAX_TOKENS` | `4096` | 策劃書生成的 token 上限（512–8192） |
+| `ARCHCORE_NVIDIA_THINKING` | `auto` | 思考型模型的 thinking 模式：`auto` 對 Qwen3／Qwen4／QwQ 等混合推理模型自動關閉（送出 `chat_template_kwargs.enable_thinking=false`，避免回覆全被推理佔用而空白）；`on` 保留模型預設；`off` 對所有模型一律送出關閉參數 |
 | `ARCHCORE_LOG_LEVEL` | `info` | 結構化日誌最低層級：`debug`／`info`／`warn`／`error` |
 | `ARCHCORE_LOG_BUFFER` | `500` | 後台「系統日誌」記憶體環形緩衝區容量（50–5000 筆） |
 | `ARCHCORE_LOG_FORMAT` | `pretty` | 設為 `json` 時每行輸出一個 JSON 物件（便於日誌收集器）；預設為人類可讀格式 |

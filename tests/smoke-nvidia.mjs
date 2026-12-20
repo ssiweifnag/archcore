@@ -18,6 +18,7 @@ const B = `http://127.0.0.1:${PORT}`;
 const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}/v1`;
 const KEY = "test-nvidia-key-123";
 const MODEL = "mock/model-70b";
+const THINK_MODEL = "qwen/qwen4-35b-a3b";
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "archcore-nvidia-"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -96,6 +97,22 @@ const mockServer = http.createServer((req, res) => {
       const system = (msgs.find((m) => m.role === "system") || {}).content || "";
       const user = ([...msgs].reverse().find((m) => m.role === "user") || {}).content || "";
       const text = mockReply(system, user);
+      const thinkDisabled = Boolean(body.chat_template_kwargs && body.chat_template_kwargs.enable_thinking === false);
+      if (/^qwen\/qwen[34]-/.test(String(body.model || "")) && !thinkDisabled) {
+        // Hybrid-thinking model with thinking on: reasoning only, empty content (reproduces the live bug).
+        if (body.stream) {
+          res.writeHead(200, { "Content-Type": "text/event-stream" });
+          res.write(`data: ${JSON.stringify({ id: "mock", model: body.model, choices: [{ index: 0, delta: { reasoning_content: "Thinking about the request..." }, finish_reason: null }] })}\n\n`);
+          res.write(`data: ${JSON.stringify({ id: "mock", model: body.model, choices: [{ index: 0, delta: {}, finish_reason: "length" }] })}\n\n`);
+          res.write("data: [DONE]\n\n");
+          return res.end();
+        }
+        return send(200, {
+          id: "mock", model: body.model,
+          choices: [{ index: 0, message: { role: "assistant", content: "", reasoning_content: "Thinking about the request before answering..." }, finish_reason: "length" }],
+          usage: { prompt_tokens: 10, completion_tokens: body.max_tokens || 16, total_tokens: 30 }
+        });
+      }
       if (body.stream) {
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
         (async () => {
@@ -153,7 +170,7 @@ function startServer(extraEnv) {
     env: {
       ...process.env, PORT: String(PORT), HOST: "127.0.0.1",
       ARCHCORE_DATA_DIR: DATA_DIR, ARCHCORE_OWNER_PASSWORD: "test-owner-pass",
-      ARCHCORE_AUTO_CASES: "off", NVIDIA_API_KEY: "", NVIDIA_BASE_URL: "", ARCHCORE_NVIDIA_MODEL: "", ARCHCORE_AI_ENABLED: "",
+      ARCHCORE_AUTO_CASES: "off", NVIDIA_API_KEY: "", NVIDIA_BASE_URL: "", ARCHCORE_NVIDIA_MODEL: "", ARCHCORE_AI_ENABLED: "", ARCHCORE_NVIDIA_THINKING: "",
       ...extraEnv
     },
     stdio: ["ignore", "pipe", "pipe"]
@@ -351,6 +368,40 @@ try {
   const user3 = r.data.token;
   r = await j("POST", "/api/legacy/summarize", { query: "混凝土 懸挑", lang: "zh" }, user3);
   check("AI off: summarize local, no upstream call", r.status === 200 && r.data.engine === "local" && mock.requests.length === 0, JSON.stringify(r.data).slice(0, 160));
+  await stopServer(srv);
+  srv = null;
+
+  // ═══ Part E — hybrid-thinking model (qwen/qwen4-35b-a3b): thinking is turned off by default ═══
+  srv = startServer({ NVIDIA_API_KEY: KEY, NVIDIA_BASE_URL: MOCK_BASE, ARCHCORE_NVIDIA_MODEL: THINK_MODEL });
+  await waitUp(srv.child);
+  const owner4 = await ownerLogin();
+  r = await j("POST", "/api/admin/ai/test", {}, owner4);
+  check("thinking model: test connection succeeds with thinking off", r.status === 200 && r.data.result && r.data.result.ok === true && r.data.result.sample === "ok" && !r.data.result.reasoningOnly, JSON.stringify(r.data).slice(0, 240));
+  check("thinking model: probe sends enable_thinking=false + 64-token budget", lastReq().body.model === THINK_MODEL && lastReq().body.chat_template_kwargs && lastReq().body.chat_template_kwargs.enable_thinking === false && lastReq().body.max_tokens === 64, JSON.stringify(lastReq().body));
+  r = await j("POST", "/api/legacy/auth/register", { username: "tester_" + Math.random().toString(36).slice(2, 8), password: "secret123" });
+  const user4 = r.data.token;
+  r = await j("POST", "/api/legacy/summarize", { query: "混凝土 懸挑", lang: "zh" }, user4);
+  check("thinking model: summarize returns model content, not empty", r.status === 200 && r.data.engine === "nvidia" && r.data.summary.includes("NVIDIA-MOCK-SUMMARY") && lastReq().body.chat_template_kwargs && lastReq().body.chat_template_kwargs.enable_thinking === false, JSON.stringify(r.data).slice(0, 200));
+  s = await streamPlan({ mode: "new", lang: "zh", prompt: planPrompt }, user4);
+  check("thinking model: planning stream sends enable_thinking=false and uses nvidia", s.events.at(-1).event === "done" && s.events.at(-1).engine === "nvidia" && lastReq().body.stream === true && lastReq().body.chat_template_kwargs && lastReq().body.chat_template_kwargs.enable_thinking === false, JSON.stringify(s.events.at(-1)).slice(0, 200));
+  await stopServer(srv);
+  srv = null;
+
+  // ═══ Part F — ARCHCORE_NVIDIA_THINKING=on keeps the model default; reasoning-only is reported ═══
+  srv = startServer({ NVIDIA_API_KEY: KEY, NVIDIA_BASE_URL: MOCK_BASE, ARCHCORE_NVIDIA_MODEL: THINK_MODEL, ARCHCORE_NVIDIA_THINKING: "on" });
+  await waitUp(srv.child);
+  const owner5 = await ownerLogin();
+  r = await j("POST", "/api/admin/ai/test", {}, owner5);
+  check("thinking=on: probe omits chat_template_kwargs", lastReq().body.chat_template_kwargs === undefined && lastReq().body.model === THINK_MODEL, JSON.stringify(lastReq().body));
+  check("thinking=on: reasoning-only reply still reports OK with reasoningOnly", r.status === 200 && r.data.result && r.data.result.ok === true && r.data.result.reasoningOnly === true && r.data.result.sample === "" && String(r.data.result.message).includes("empty completion") && String(r.data.result.message).includes("reasoning_content"), JSON.stringify(r.data.result).slice(0, 280));
+  r = await j("POST", "/api/legacy/auth/register", { username: "tester_" + Math.random().toString(36).slice(2, 8), password: "secret123" });
+  const user5 = r.data.token;
+  r = await j("POST", "/api/legacy/summarize", { query: "混凝土 懸挑", lang: "zh" }, user5);
+  check("thinking=on: empty completion falls back to local engines", r.status === 200 && r.data.engine === "local" && r.data.summary.includes("以上摘要由本地檢索結果自動整理"), JSON.stringify(r.data).slice(0, 200));
+  r = await j("PATCH", "/api/admin/ai/settings", { model: "meta/llama-3.3-70b-instruct" }, owner5);
+  check("thinking=on: switching to a non-hybrid model via dashboard works", r.status === 200 && r.data.saved && r.data.saved.model === "meta/llama-3.3-70b-instruct", JSON.stringify(r.data || {}).slice(0, 200));
+  r = await j("POST", "/api/admin/ai/test", {}, owner5);
+  check("non-hybrid model: no chat_template_kwargs sent, test ok", lastReq().body.chat_template_kwargs === undefined && r.data.result && r.data.result.ok === true && r.data.result.sample === "ok", JSON.stringify({ body: lastReq().body, res: r.data.result }).slice(0, 240));
   await stopServer(srv);
   srv = null;
 } catch (err) {

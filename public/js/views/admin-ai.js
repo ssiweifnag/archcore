@@ -23,6 +23,8 @@ addDict({
     "ad.ai.test": "測試連線",
     "ad.ai.testing": "測試中…",
     "ad.ai.ok": "連線成功：{ms} ms · {model} · 回應「{sample}」",
+    "ad.ai.okReasoning": "已連線：{ms} ms · {model} · 此模型僅回傳推理內容（思考型模型）；正式生成可能逾時或空白，建議提高 token 上限或設 ARCHCORE_NVIDIA_THINKING=off",
+    "ad.ai.reasoningOnly": "模型可連線，但僅回傳推理內容、沒有正式回答（思考型模型）",
     "ad.ai.fail": "連線失敗：{msg}",
     "ad.ai.modeOff": "尚未設定 NVIDIA API 金鑰：請在下方「金鑰與模型設定」儲存金鑰，或在伺服器設定 NVIDIA_API_KEY 環境變數。未設定時所有生成式功能由本地引擎提供。",
     "ad.ai.disabledHint": "已由 ARCHCORE_AI_ENABLED=off 停用 NVIDIA 模型，所有生成式功能改用本地引擎；即使儲存金鑰也不會生效，直到移除該設定。",
@@ -70,6 +72,8 @@ addDict({
     "ad.ai.test": "Test connection",
     "ad.ai.testing": "Testing…",
     "ad.ai.ok": "Connected: {ms} ms · {model} · replied “{sample}”",
+    "ad.ai.okReasoning": "Connected: {ms} ms · {model} · the model returned reasoning only (thinking model); generations may time out or come back blank — raise the token budget or set ARCHCORE_NVIDIA_THINKING=off",
+    "ad.ai.reasoningOnly": "Model reachable, but it returned reasoning only with no final answer (thinking model)",
     "ad.ai.fail": "Connection failed: {msg}",
     "ad.ai.modeOff": "No NVIDIA API key is configured yet: save one in “Key & model settings” below, or set the NVIDIA_API_KEY environment variable on the server. Until then every generative feature runs on the local engine.",
     "ad.ai.disabledHint": "NVIDIA models are turned off by ARCHCORE_AI_ENABLED=off, so every generative feature runs on the local engine; saving a key has no effect until that setting is removed.",
@@ -127,7 +131,8 @@ export function createAiPanel(ctx) {
       const r = res.result || null;
       st.aiResult = r;
       if (r && r.ok) {
-        toast(t("ad.ai.ok", { ms: fmtNum(r.latencyMs), model: r.model || "", sample: r.sample || "" }), "ok", 3200);
+        if (r.reasoningOnly) toast(t("ad.ai.okReasoning", { ms: fmtNum(r.latencyMs), model: r.model || "" }), "ok", 5200);
+        else toast(t("ad.ai.ok", { ms: fmtNum(r.latencyMs), model: r.model || "", sample: r.sample || "" }), "ok", 3200);
       } else {
         toast(t("ad.ai.fail", { msg: (r && r.message) || pick("未知錯誤", "Unknown error") }), "err", 3600);
       }
@@ -216,7 +221,9 @@ export function createAiPanel(ctx) {
     const resultRow = r
       ? h("div", { class: `ai-result ${r.ok ? "ai-ok" : "ai-err"}` },
           h("span", { class: "mono tiny" }, r.ok ? `OK · ${fmtNum(r.latencyMs)} ms` : `ERR · ${r.code || "ERROR"}`),
-          h("span", null, r.ok ? `${r.model || a.model || ""} —「${r.sample || ""}」` : (r.message || "")))
+          h("span", null, r.ok
+            ? (r.reasoningOnly ? `${r.model || a.model || ""} — ${t("ad.ai.reasoningOnly")}` : `${r.model || a.model || ""} —「${r.sample || ""}」`)
+            : (r.message || "")))
       : null;
     return h("section", { class: "card card-pad auto-card ai-card" },
       h("div", { class: "auto-head" },
