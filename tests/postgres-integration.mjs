@@ -242,7 +242,13 @@ try {
   assert.equal((await authRuntime.requireUserRuntime({
     headers: { authorization: `Bearer ${loggedIn.token}` }
   })).id, registered.user.id);
-  assert.equal(await authRuntime.spendCreditsRuntime(registered.user, 7, "integration_auth"), 193);
+  const spendKey = `http-retry:${registered.user.id}`;
+  assert.equal(await authRuntime.spendCreditsRuntime(registered.user, 7, "integration_auth", spendKey), 193);
+  assert.equal(await authRuntime.spendCreditsRuntime(registered.user, 7, "integration_auth", spendKey), 193);
+  await assert.rejects(
+    () => authRuntime.spendCreditsRuntime(registered.user, 8, "integration_auth", spendKey),
+    (err) => err.code === "IDEMPOTENCY_CONFLICT"
+  );
   await assert.rejects(
     () => authRuntime.loginAccount(runtimeUsername, "incorrect password", { headers: {} }),
     (err) => err.code === "INVALID_CREDENTIALS"
