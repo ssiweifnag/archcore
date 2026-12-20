@@ -2,7 +2,7 @@
 
 import { addDict, t, pick, getLang, errText, colon } from "../i18n.js";
 import { h, svgIcon, ICONS, toast, lightbox, openModal, loadingRow, errorBox, fmtNum, engineChip } from "../ui.js";
-import { get, post } from "../api.js";
+import { get, post, createIdempotencyKey } from "../api.js";
 import { setCredits } from "../state.js";
 import { mdToHtml } from "../markdown.js";
 import { createGraph } from "../components/graph.js";
@@ -303,7 +303,7 @@ function renderHistory(mount, query) {
       addMsg("user", q);
       const pending = addMsg("bot", h("span", { class: "thinking" }, h("span", { class: "spinner" }), " ", t("hi.chat.thinking")));
       try {
-        const res = await post("/api/rag/search", { question: q, lang: getLang() });
+        const res = await post("/api/rag/search", { question: q, lang: getLang() }, { idempotencyKey: createIdempotencyKey() });
         if (disposed) return;
         if (typeof res.credits === "number" || typeof res.credits === "string") setCredits(res.credits);
         const ids = Array.isArray(res.node_ids) ? res.node_ids : [];
