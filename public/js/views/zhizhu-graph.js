@@ -2,7 +2,7 @@
 
 import { t, pick, getLang, errText } from "../i18n.js";
 import { h, svgIcon, ICONS, loadingRow, fmtNum, engineChip } from "../ui.js";
-import { get, post } from "../api.js";
+import { get, post, createIdempotencyKey } from "../api.js";
 import { setCredits } from "../state.js";
 import { mdToHtml } from "../markdown.js";
 import { createGraph } from "../components/graph.js";
@@ -240,7 +240,7 @@ export function createGraphTab(host, api) {
     addMsg("user", q);
     const pending = addMsg("bot", h("span", { class: "thinking" }, h("span", { class: "spinner" }), " ", t("aw.chat.thinking")));
     try {
-      const res = await post("/api/zhizhu/qa", { question: q, lang: getLang(), role: role.value });
+      const res = await post("/api/zhizhu/qa", { question: q, lang: getLang(), role: role.value }, { idempotencyKey: createIdempotencyKey() });
       if (disposed) return;
       if (typeof res.credits === "number") setCredits(res.credits);
       pending.body.innerHTML = mdToHtml(res.answer || "");

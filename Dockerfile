@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# ArchCore · 建築學科智能體平台 — zero-dependency Node.js image.
+# ArchCore — staged PostgreSQL tooling is included; the application still uses
+# JSON stores until each domain is explicitly migrated and enabled.
 FROM node:24-alpine
 
 ENV NODE_ENV=production \
@@ -9,15 +10,17 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-# No npm dependencies: only the runtime files are copied (see .dockerignore).
-COPY package.json server.mjs ./
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+COPY server.mjs ./
 COPY lib ./lib
+COPY scripts ./scripts
+COPY db ./db
 COPY data/buildings.mjs data/chapters.mjs data/courses.mjs data/case-pool.mjs ./data/
 COPY data/fcu ./data/fcu
 COPY public ./public
 
-# Runtime state (users, metrics, feedback, auto-added and owner-added cases, external links,
-# dashboard settings incl. the optional NVIDIA API key, signing secret) lives in /data.
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
 VOLUME ["/data"]

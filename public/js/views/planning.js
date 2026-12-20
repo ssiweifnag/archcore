@@ -4,7 +4,7 @@
 
 import { addDict, t, pick, getLang, errText, colon, localeCode } from "../i18n.js";
 import { h, svgIcon, ICONS, toast, openModal, confirmDialog, copyText, fmtDate, fmtNum, engineChip } from "../ui.js";
-import { get, post, del, apiStream } from "../api.js";
+import { get, post, del, apiStream, createIdempotencyKey } from "../api.js";
 import { setCredits } from "../state.js";
 import { route } from "../router.js";
 import { mdToHtml } from "../markdown.js";
@@ -618,7 +618,7 @@ function renderPlanning(mount, ctx) {
     st.busy = true; st.action = mode; st.gotDone = false;
     abortCtrl = new AbortController();
     renderAll();
-    apiStream("/api/legacy/planning/generate_stream", body, handleEvent, { signal: abortCtrl.signal })
+    apiStream("/api/legacy/planning/generate_stream", body, handleEvent, { signal: abortCtrl.signal, idempotencyKey: createIdempotencyKey() })
       .then(async () => {
         if (disposed) return;
         if (st.curTurn) { st.curTurn.pending = false; }

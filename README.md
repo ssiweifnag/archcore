@@ -1,9 +1,9 @@
 # 築芯 ArchCore · 建築學科智能體平台
 # ArchCore — Architecture Discipline Agents
 
-> 零外部依賴、可自架的雙語（繁體中文／English）建築學科智能體平台。
-> A zero-dependency, self-hostable bilingual (Traditional Chinese / English) agent platform for architecture.
-> Node.js ≥ 20（開發與驗證於 v24.13.0）· 原生 JavaScript SPA · 無第三方套件、無 CDN。
+> 可自架的雙語（繁體中文／English）建築學科智能體平台；核心 HTTP／前端仍採 Node.js 原生模組，另提供選用的 PostgreSQL 遷移工具。
+> A self-hostable bilingual (Traditional Chinese / English) architecture agent platform. The core HTTP app uses native Node.js modules; optional PostgreSQL migration tooling uses the `pg` driver.
+> Node.js ≥ 20 · 原生 JavaScript SPA · 無前端框架或 CDN。
 > 內建**營運後台**：線上新增案例資料、管理對外連結、**編輯知築經緯課程內容**、設定 NVIDIA API 金鑰、**使用者管理**、**積分發放紀錄**、**系統日誌**、**備份與還原**，並以模組機制持續擴充功能（僅限 `owner`）。
 > Ships with an **owner admin console**: add case data, manage external links, edit or bulk import/export the ArchWeave curriculum, configure the NVIDIA API key, manage users, keep a credit-grant ledger, view structured system logs and create/restore backups, with a module registry for adding more admin features.
 
@@ -45,7 +45,7 @@ cp .env.example .env        # 編輯內容（密碼、密鑰、Port…）
 npm run start:env           # 以 node --env-file=.env 啟動
 ```
 
-**擁有者帳號**：使用者名稱固定為 `owner`，密碼取自環境變數 `ARCHCORE_OWNER_PASSWORD`，只在資料目錄尚無使用者時建立，因此**請在第一次啟動前設定**。未設定時會使用內建預設值 `owner-archcore`，並在啟動日誌印出警告——在公開部署前務必更換。
+**擁有者帳號**：使用者名稱固定為 `owner`，密碼取自環境變數 `ARCHCORE_OWNER_PASSWORD`，只在資料目錄尚無使用者時建立。正式環境第一次啟動時必須預先設定至少 12 字元且非預設值的密碼，否則服務會拒絕啟動；開發環境仍保留本機測試相容性。
 
 ---
 
@@ -598,3 +598,167 @@ fly deploy
 - [ ] （選用）網路搜尋：預設免金鑰 DuckDuckGo（可切換 Wikipedia）；需要 Tavily／Brave／Serper／Bing 時於「網路搜尋」分頁或環境變數設定金鑰；用「測試搜尋」確認
 - [ ] （選用）MCP 技能：預設兩個內建技能；外掛外部 MCP 伺服器請於「MCP 技能」分頁新增 HTTPS 端點，**正式環境勿設定 `ARCHCORE_MCP_ALLOW_PRIVATE`**（避免伺服器代為連線內網）
 - [ ] （選用）設定 `ARCHCORE_METRICS_TOKEN`（或 `ARCHCORE_METRICS=off`）保護 `/metrics`；需要集中式追蹤時設定 `ARCHCORE_OTEL_ENDPOINT` 指向 OTLP/HTTP collector，容器環境可加 `ARCHCORE_LOG_FORMAT=json` 輸出 NDJSON
+
+---
+
+## PostgreSQL migration (staged / opt-in)
+
+The PostgreSQL foundation is being introduced in a separate upgrade branch. JSON remains the default; selected runtime domains can opt into PostgreSQL behind `ARCHCORE_STORAGE_DRIVER=postgres`. This branch does not switch production traffic or migrate live data.
+
+For local development, install dependencies first:
+
+```bash
+npm install
+```
+
+Set a disposable staging database in the shell (never commit the URL):
+
+```bash
+export DATABASE_URL='postgresql://archcore:change-me@127.0.0.1:5432/archcore_staging'
+export PGSSLMODE=disable   # local-only PostgreSQL; use require for managed TLS
+export ARCHCORE_DB_TARGET=staging
+export ARCHCORE_DB_EXPECTED_NAME=archcore_staging
+export ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY
+npm run db:migrate
+```
+
+The migration runner refuses to run without explicit staging confirmation and requires the exact expected database name and also checks that it contains `staging`, `test` or `dev`. It uses a PostgreSQL advisory lock, applies ordered SQL files transactionally, and stores SHA-256 checksums in `schema_migrations`. Applied migration files are immutable; add a new numbered migration instead of editing an applied file.
+
+### JSON compatibility import
+
+The importer defaults to a read-only dry run. It reads `ARCHCORE_DATA_DIR`, reports per-store SHA-256 checksums, excludes `settings.json` because that file may contain provider API keys, and verifies the target database name before writing.
+
+```bash
+npm run db:import:dry-run
+```
+
+To write into a **disposable staging database only**, explicitly set all four staging guard variables:
+
+```bash
+ARCHCORE_DB_TARGET=staging \
+ARCHCORE_DB_EXPECTED_NAME=archcore_staging \
+ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+ARCHCORE_IMPORT_TARGET=staging \
+ARCHCORE_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+npm run db:import:staging
+```
+
+The import stores JSON payloads in `app_kv_store` as a reversible compatibility snapshot. It does not make the application read from PostgreSQL, and it does not populate the normalized identity/credit tables. Review and reconcile counts and checksums before any later domain migration.
+
+Run the database and storage safety contract checks with:
+
+```bash
+npm run test:db-safety
+npm run test:storage-safety
+```
+
+### Current rollout boundaries
+
+- Do not set production `DATABASE_URL` or run migration/import commands against production.
+- Do not change the production Render service, persistent disk, secrets or deploy hook from this branch.
+- Do not remove JSON files or old backups during the migration window.
+- Account/session/credit repository conversion, cookie sessions, distributed rate limiting, and RAG/pgvector activation are separate implementation milestones; they are not complete merely because the initial schema exists.
+- Production cutover requires a verified backup, staging restore drill, full regression/security/concurrency tests, data reconciliation and separate approval.
+
+### Repository abstraction rollout — Phase A
+
+An async repository contract is now available at `lib/repositories/index.mjs`:
+
+- `get(key, fallback)`, `put(key, value)`, `update(key, updater, fallback)`, `delete(key)`, and `health()`.
+- `ARCHCORE_STORAGE_DRIVER=json` selects the atomic-file JSON adapter (default).
+- `ARCHCORE_STORAGE_DRIVER=postgres` selects the PostgreSQL compatibility adapter and requires the migrated `app_kv_store` schema.
+- The PostgreSQL adapter uses transactions and a transaction-scoped advisory lock for read-modify-write updates, including keys that do not exist yet.
+
+**This is a migration foundation, not an application cutover.** Existing synchronous imports from `lib/store.mjs` remain in service. Do not set the production storage driver to PostgreSQL yet. Each domain must be converted to async repository calls and regression-tested before activation.
+
+Run the JSON adapter contract test:
+
+```bash
+npm run test:repository
+```
+
+The repository contract covers read/write/delete, serialized concurrent updates and key validation. CI also provisions an ephemeral PostgreSQL 16 database and runs the PostgreSQL integration suite, including concurrent credits and concurrent history-store updates.
+
+### Identity migration — Phase B foundation
+
+The normalized PostgreSQL identity repository is available at `lib/repositories/users-postgres.mjs`. It supports username/ID lookup, account creation, login timestamps, disable/password changes with token-version increments, user listing, and database-backed session creation, lookup and revocation.
+
+The guarded importer `scripts/import-identity-json-to-postgres.mjs` reads only `users.json`. It preserves password salt/hash (never plaintext), role, disabled state, token version, timestamps, current credit balance and the legacy ledger snapshot. It creates one clearly labelled opening-balance ledger entry rather than inventing historical balance-after values that cannot be reconstructed from a truncated JSON ledger.
+
+Dry-run:
+
+```bash
+npm run db:identity:dry-run
+```
+
+Staging apply (requires the general database guards and the additional identity-import guards):
+
+```bash
+ARCHCORE_DB_TARGET=staging \
+ARCHCORE_DB_EXPECTED_NAME=archcore_staging \
+ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+ARCHCORE_IDENTITY_IMPORT_TARGET=staging \
+ARCHCORE_IDENTITY_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY \
+npm run db:identity:staging
+```
+
+The importer runs in one transaction, rejects duplicate normalized usernames, refuses non-staging database names, and refuses to overwrite a user row that is not an identical prior import. It does not import old stateless bearer tokens as sessions; users will need to authenticate again after a future approved auth cutover.
+
+**Runtime status:** login, registration, request authentication, session revocation and selected admin identity operations now use PostgreSQL when explicitly selected. JSON remains the default. The guarded importer has not been run against production; do not enable PostgreSQL authentication in production. A staging restore drill and separate cutover approval remain required.
+
+### Credit transaction migration — Phase C foundation
+
+The PostgreSQL credit repository is available at `lib/repositories/credits-postgres.mjs`. It implements balance reads, spending, adjustments, grants and grant reversals.
+
+- Every balance change and ledger write occurs in one database transaction.
+- Account rows are locked with `SELECT ... FOR UPDATE` to prevent concurrent overspending.
+- Idempotency keys protect retried spend, adjustment and grant requests.
+- Spending fails with `INSUFFICIENT_CREDITS` without changing the balance.
+- Negative adjustments that would overdraw an account are rejected.
+- Grant reversal is recorded and can only be applied once.
+- Balance overflow is rejected before writing.
+
+**Runtime status:** the async runtime boundary routes balance reads, credit spending, admin grants and grant reversals to PostgreSQL when the PostgreSQL driver is selected. JSON remains the default. CI verifies concurrent spending, idempotency, overdraw rejection and grant reversal against disposable PostgreSQL 16. Production activation is still blocked pending complete data-domain migration and staging restore/reconciliation.
+
+
+### PostgreSQL runtime authentication rollout (staged)
+
+The async runtime boundary now supports JSON (default) and PostgreSQL authentication. In PostgreSQL mode, registration creates a PostgreSQL user and initial credit account in one transaction, login issues an opaque random bearer token, only its SHA-256 hash is stored in `sessions`, and authenticated AI/search/planning/MCP routes validate the database session. Credit balance reads and spends use the transactional PostgreSQL credit repository.
+
+**This is not yet a complete production cutover.** Planning/search history and the feedback inbox now use the async domain-store boundary and PostgreSQL `app_kv_store` in PostgreSQL mode; JSON mode remains backward compatible. PostgreSQL startup fails closed if a legacy planning/search/feedback file exists but its imported PostgreSQL store is missing, preventing a driver switch from silently hiding data. Run the guarded JSON compatibility import and reconcile its checksums before enabling the PostgreSQL runtime. For product telemetry, run `npm run db:metrics:dry-run` first, review the SHA-256 and row counts, then use `npm run db:metrics:staging` only against an explicitly confirmed staging/test database. Managed case records use `architecture_cases`; review `npm run db:cases:dry-run` and only apply with `ARCHCORE_CASE_IMPORT_TARGET=staging` and `ARCHCORE_CASE_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY`. Application settings (including API keys) and other remaining domain stores still use JSON. The editable FCU p01 curriculum now has a guarded importer and PostgreSQL runtime boundary: course rows and prerequisite links are stored in normalized `courses` / `course_prerequisites` tables, while owner edits, additions, deletions and key-course selection are kept with a checksum-backed `course_curriculum_state` marker. Owner-added and auto-expanded architecture cases now use the normalized `architecture_cases` table in PostgreSQL mode. Product pageviews and named events now use a normalized PostgreSQL table with time/type indexes and a 5,000-row retention cap per event kind; JSON remains the default and the guarded metrics importer must be run and reconciled before PostgreSQL startup when a legacy `metrics.json` file exists. The owner dashboard identity gate, user listing, account disable/enable, password reset, credit balance/spending and credit-grant listing/creation/reversal use PostgreSQL repositories. PostgreSQL user deletion is intentionally blocked until retention and ledger archival rules are defined. Other admin modules authenticate through PostgreSQL sessions but continue to manage their existing JSON-backed domain settings/content. Do not set `ARCHCORE_STORAGE_DRIVER=postgres` on production until the remaining data domains are migrated and staging regression/restore tests pass. PostgreSQL mode refuses startup if no owner account has been imported; it never silently seeds a JSON owner into PostgreSQL.
+
+The server keeps `ARCHCORE_STORAGE_DRIVER=json` as the default. Run `npm run test:auth-runtime` for JSON fallback and history-domain contract checks; `npm run test:postgres` requires the explicit disposable staging/test database guards and exercises PostgreSQL runtime integration, including feedback triage, normalized metrics, managed custom/auto cases, and fail-closed legacy imports. `npm run test:metrics-runtime` checks JSON metrics compatibility. No production data import, migration or deployment is performed by these source changes.
+
+
+### FCU curriculum PostgreSQL migration (staged)
+
+The p01 curriculum migration is guarded by a source checksum that covers both the legacy `courses.json` snapshot and the built-in FCU 114 curriculum data. Run `npm run db:courses:dry-run` to inspect the database target, course count, prerequisite count and checksum. Applying requires `ARCHCORE_DB_TARGET=staging`, `ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY`, `ARCHCORE_COURSE_IMPORT_TARGET=staging`, `ARCHCORE_COURSE_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY` and an exact `ARCHCORE_DB_EXPECTED_NAME`. The importer rejects a different already-imported snapshot. PostgreSQL startup requires the import marker and fails closed if the legacy file or built-in curriculum has changed.
+
+Owner CRUD (add, edit, remove, reset, bulk replace and key-course selection) writes the normalized p01 course rows and prerequisite edges in a transaction, then updates the override snapshot and import row count. Admin mutations are serialized within one server process. The other four programme catalogues remain bundled read-only data; this migration does not claim they have been normalized into PostgreSQL. Multi-instance cache invalidation remains follow-up work, so keep PostgreSQL on a single application instance. The admin backup bundle now includes the p01 curriculum override snapshot, but it is not a full PostgreSQL database backup; back up the database separately before any staging or production cutover. JSON remains the default driver. CI exercises guarded startup, normalized persistence, prerequisite links, CRUD and concurrent same-process admin writes against disposable PostgreSQL 16.
+
+
+### MCP outbound SSRF hardening
+
+External MCP calls now resolve every A/AAAA address before connecting, reject private, loopback, link-local, reserved, multicast and non-global address ranges (including IPv4-mapped IPv6), then pin the selected validated address to the outbound socket lookup. This prevents DNS rebinding between validation and connection. Redirects are limited to HTTP 307/308, each destination is resolved and validated again, HTTPS downgrade is rejected, and responses are capped at 1 MiB. DNS and socket timeouts are bounded. Keep `ARCHCORE_MCP_ALLOW_PRIVATE=0` (the default) in public deployments; enabling it bypasses private-address protection and is intended only for isolated local tests/internal networks. The MCP SSRF address contract and existing local-mock JSON-RPC smoke test run in CI.
+
+
+### External links PostgreSQL migration (staged)
+
+Owner-managed About-page links now use the normalized `external_links` table when PostgreSQL is selected. The importer is read-only by default:
+
+```bash
+npm run db:links:dry-run
+```
+
+Staging apply requires the general database guards plus `ARCHCORE_LINKS_IMPORT_TARGET=staging` and `ARCHCORE_LINKS_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY`. The source `links.json` SHA-256 is recorded in `admin_config_imports`; PostgreSQL startup refuses to hide an existing legacy file when its import marker is missing or its checksum has changed. Owner create/update/delete operations are persisted transactionally and serialized within one process. Admin backup bundles include the external-link snapshot, but do not replace a full PostgreSQL database backup.
+
+
+### Custom MCP registry PostgreSQL migration (staged)
+
+Only owner-created external MCP endpoint definitions move to `mcp_skill_endpoints`; the two built-in skills remain code-defined. The importer defaults to dry-run:
+
+```bash
+npm run db:mcp:dry-run
+```
+
+Staging apply requires `ARCHCORE_DB_TARGET=staging`, `ARCHCORE_DB_CONFIRM=I_UNDERSTAND_STAGING_ONLY`, `ARCHCORE_MCP_IMPORT_TARGET=staging`, `ARCHCORE_MCP_IMPORT_CONFIRM=I_UNDERSTAND_STAGING_ONLY` and the exact `ARCHCORE_DB_EXPECTED_NAME`. The source `mcp_skills.json` checksum is recorded in `admin_config_imports`; startup fails closed if an existing legacy file is not imported or changes after import. No endpoint credentials are stored by this registry. Admin backup bundles include the custom MCP registry snapshot; keep a separate full PostgreSQL backup for database recovery.

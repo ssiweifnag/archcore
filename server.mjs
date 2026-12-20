@@ -3,12 +3,18 @@
 import http from "node:http";
 import { Router, sendJson, sendError, setBaseHeaders, clientIp } from "./lib/http.mjs";
 import { serveStatic } from "./lib/static.mjs";
+import { checkDatabase } from "./lib/db/postgres.mjs";
 import { registerRoutes } from "./lib/api.mjs";
 import { ensureOwner, usesDefaultOwnerPassword } from "./lib/auth.mjs";
+import { initializeAuthRuntime, storageDriver } from "./lib/auth-runtime.mjs";
 import { initAutoCases, startAutoCaseScheduler, stopAutoCaseScheduler } from "./lib/case-autogen.mjs";
 import { initCustomCases } from "./lib/custom-cases.mjs";
+import { assertPostgresManagedCasesReady } from "./lib/case-storage-runtime.mjs";
 import { initCourses } from "./lib/courses-overrides.mjs";
+import { assertPostgresCoursesReady } from "./lib/course-storage-runtime.mjs";
+import { initLinks } from "./lib/links.mjs";
 import { initMcpSkills } from "./lib/mcp-skills.mjs";
+import { initRuntimeSettings } from "./lib/runtime-settings.mjs";
 import { nvidiaConfig } from "./lib/nvidia.mjs";
 import { log } from "./lib/log.mjs";
 import {
@@ -19,14 +25,19 @@ import {
 const PORT = Number.parseInt(process.env.PORT || "4173", 10);
 const HOST = process.env.HOST || "0.0.0.0";
 
-ensureOwner();
+if (storageDriver() === "json") ensureOwner();
+await initRuntimeSettings();
+await initializeAuthRuntime();
+await assertPostgresManagedCasesReady();
+await assertPostgresCoursesReady();
 const otelExporter = initTelemetry();
 const router = registerRoutes(new Router());
-const customRestored = initCustomCases();
-const coursesRestored = initCourses();
-const autoRestored = initAutoCases();
-const autoStatus = startAutoCaseScheduler();
-const mcpStatus = initMcpSkills();
+const customRestored = await initCustomCases();
+const coursesRestored = await initCourses();
+const linksRestored = await initLinks();
+const autoRestored = await initAutoCases();
+const autoStatus = await startAutoCaseScheduler();
+const mcpStatus = await initMcpSkills();
 
 function apiNotFound(res, methodNotAllowed) {
   if (methodNotAllowed) sendJson(res, 405, { success: false, error: "METHOD_NOT_ALLOWED", message: "Method not allowed for this endpoint." });
@@ -48,11 +59,29 @@ const server = http.createServer(async (req, res) => {
   }
   const pathname = url.pathname;
 
-  // Lightweight health probe for container platforms / load balancers.
-  if ((req.method === "GET" || req.method === "HEAD") && (pathname === "/healthz" || pathname === "/readyz")) {
+  // Liveness is process-only; readiness also verifies the configured persistence backend.
+  if ((req.method === "GET" || req.method === "HEAD") && pathname === "/healthz") {
     tctx.route = pathname;
     tctx.path = pathname;
     sendJson(res, 200, { success: true, status: "ok", service: "archcore", time: new Date().toISOString() });
+    return;
+  }
+  if ((req.method === "GET" || req.method === "HEAD") && pathname === "/readyz") {
+    tctx.route = pathname;
+    tctx.path = pathname;
+    const driver = storageDriver();
+    try {
+      const database = driver === "postgres" ? await checkDatabase() : null;
+      if (driver !== "json" && driver !== "postgres") throw new Error(`Unsupported storage driver: ${driver}`);
+      sendJson(res, 200, {
+        success: true, status: "ready", service: "archcore", storage: driver,
+        ...(database ? { database: database.database } : {}),
+        time: new Date().toISOString()
+      });
+    } catch (err) {
+      log.error("readiness", "dependency check failed", { storage: driver, error: err.message });
+      sendJson(res, 503, { success: false, status: "not_ready", service: "archcore", storage: driver, error: "PERSISTENCE_UNAVAILABLE" });
+    }
     return;
   }
 
@@ -138,7 +167,7 @@ server.listen(PORT, HOST, () => {
   console.log(`\n  ArchCore · 建築學科智能體平台 is running`);
   console.log(`  ➜  Local:   http://localhost:${PORT}/`);
   console.log(`  ➜  Health:  http://localhost:${PORT}/api/health (or /healthz)`);
-  console.log(`  ➜  Owner:   username "owner" (password from ARCHCORE_OWNER_PASSWORD, default "owner-archcore")`);
+  console.log(`  ➜  Owner:   username "owner" (bootstrap password configured via ARCHCORE_OWNER_PASSWORD)`);
   if (usesDefaultOwnerPassword()) console.log(`  ⚠  ARCHCORE_OWNER_PASSWORD is not set — change the default owner password before exposing this server publicly.`);
   console.log(`  ➜  AI:      ${aiLine}`);
   console.log(`  ➜  Cases:   ${autoStatus.totalCases} cases; auto-growth ${autoStatus.enabled ? `on (every ${autoStatus.intervalMin} min, ${autoStatus.remaining} in pool)` : "off"}${autoRestored.restored ? `, restored ${autoRestored.restored}` : ""}${customRestored.restored ? `, ${customRestored.restored} custom` : ""}`);
