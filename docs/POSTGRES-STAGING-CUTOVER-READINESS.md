@@ -89,13 +89,13 @@ This audit makes no changes to `main`, production services, production environme
 
 ## Runtime persistence inventory (follow-up)
 
-The following inventory is based on the active branch source review. It is a code-path classification, not a claim that every listed store is fully normalized or cut over.
+The following inventory is based on active route/runtime tracing plus the existing PostgreSQL integration test. It distinguishes active PostgreSQL paths from legacy JSON fallback modules; it is not a claim that staging data import or production cutover is complete.
 
 | Runtime data / file | Main code path | Current persistence assessment | Cutover classification |
 |---|---|---|---|
-| `users.json` | `lib/auth.mjs`, `lib/auth-runtime.mjs` | Legacy synchronous account/auth functions still read and write JSON; PostgreSQL identity/auth runtime exists separately. | **Blocking** until every route and bootstrap path uses the same PostgreSQL identity repository and JSON mode remains explicitly isolated. |
-| User credit balance and bounded ledger | `lib/auth.mjs`, `lib/credits-runtime.mjs`, credit repositories | Legacy balance changes are embedded in user records; normalized PostgreSQL credits/ledger path exists. | **Blocking** until all grant/spend/admin paths and parity checks use normalized accounts and immutable ledger entries. |
-| `credit_grants.json` | `lib/credit-grants.mjs` | Direct JSON read/write remains in the legacy grant module; PostgreSQL credits repository does not by itself prove grant-history route parity. | **Blocking**; verify grants, reversals, idempotency and ledger reconciliation. |
+| `users.json` | `lib/auth.mjs`, `lib/auth-runtime.mjs`, `lib/admin-modules/users-module.mjs` | Active account/admin routes use the async `auth-runtime` boundary; it selects PostgreSQL users/sessions/credits repositories when `ARCHCORE_STORAGE_DRIVER=postgres`. Synchronous `auth.mjs` is the explicit JSON fallback. | Runtime path exists and is exercised in PostgreSQL integration tests; remaining gates are staging import parity, owner bootstrap, session/security review and full restore validation. |
+| User credit balance and ledger | `lib/auth-runtime.mjs`, `lib/repositories/credits-postgres.mjs`, `lib/admin-modules/grants-module.mjs` | Active routes call PostgreSQL credit repository for spend, grants and reversals; repository operations are transactional and lock account balances. Legacy `auth.mjs` remains the JSON fallback. | Runtime methods and grant reversal are covered in disposable-PostgreSQL integration tests. Still require source-data reconciliation, idempotency/ledger parity checks and full restore validation on staging. |
+| `credit_grants.json` | `lib/credit-grants.mjs`, `lib/auth-runtime.mjs`, `lib/admin-modules/grants-module.mjs` | Admin grant routes use `listGrantsRuntime` / `createGrantRuntime` / `deleteGrantRuntime`; PostgreSQL mode writes normalized `credit_grants` and ledger rows. Direct JSON module is used by the JSON fallback. | Runtime grant creation/list/reversal is covered in PostgreSQL integration tests; historical grant import and balance/ledger reconciliation remain required before staging cutover. |
 | `metrics.json` | `lib/metrics.mjs` | Has explicit JSON/PostgreSQL driver selection and a guarded import/readiness check. | Migrated path exists; verify every telemetry caller awaits writes and imported row/checksum parity. |
 | `planning_history.json`, `search_history.json` | `lib/routes/auth.mjs`, `lib/domain-store-runtime.mjs` | Route path uses async domain store for the three allow-listed domains; legacy route/module references also exist. | Partially migrated; ensure no active route bypasses adapter and preserve per-user ownership. |
 | `feedback.json` | `lib/feedback.mjs`, `lib/domain-store-runtime.mjs` | Async domain-store adapter supports PostgreSQL and guarded import. | Migrated adapter exists; verify route coverage and readiness/import checksum policy. |
@@ -112,7 +112,7 @@ The following inventory is based on the active branch source review. It is a cod
 
 ### Inventory completion gates
 
-- Confirm active imports and route registrations for each legacy module; an adapter existing in the repository is not sufficient evidence that it is the active path.
+- Confirm active imports and route registrations for each legacy module; the auth and credit-grant admin routes have now been traced to `auth-runtime`, and the PostgreSQL integration test exercises registration, login, session invalidation, credit spending, grant listing and reversal.
 - Search all runtime imports of `load`, `set`, and `save` on the upgrade branch, then record each store key and whether it is mutable at runtime.
 - Add a PostgreSQL-only route test that fails if any mutable domain reads or writes through the JSON store.
 - Add a store manifest generated from code/tests and compare it against importer coverage, readiness checks, backup coverage and restore coverage.
