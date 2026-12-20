@@ -105,6 +105,17 @@ try {
   ids.push(owner.id);
   await users.create(owner, { initialCredits: 0 });
 
+  // PostgreSQL startup must reject a stale or partially imported users.json.
+  const legacyIdentity = [{ ...owner, credits: 0, ledger: [] }];
+  const legacyIdentityRaw = JSON.stringify(legacyIdentity);
+  const legacyIdentitySha = crypto.createHash("sha256").update(legacyIdentityRaw).digest("hex");
+  fs.writeFileSync(path.join(testDataDir, "users.json"), legacyIdentityRaw);
+  await assert.rejects(() => authRuntime.initializeAuthRuntime(), /users.json identity import mismatch/);
+  await query(
+    "UPDATE users SET legacy_metadata = $2::jsonb WHERE id = $1",
+    [owner.id, JSON.stringify({ migration_source_sha256: legacyIdentitySha })]
+  );
+
   const legacyPlanning = { legacy_user: [{ id: "legacy_plan", title: "Imported plan" }] };
   const legacySearch = { legacy_user: [{ id: "legacy_search", query: "Imported search" }] };
   const legacyFeedback = [{ id: "legacy_feedback", content: "Imported feedback", status: "待處理" }];
