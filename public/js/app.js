@@ -18,6 +18,7 @@ lazyRoute("/login", () => import("./views/login.js"), { title: { zh: "登入", e
 lazyRoute("/home", () => import("./views/archvista-home.js"), { title: { zh: "繪真見築", en: "ArchVista" } });
 lazyRoute("/search", () => import("./views/search.js"), { title: { zh: "案例檢索", en: "Case search" } });
 lazyRoute("/planning", () => import("./views/planning.js"), { title: { zh: "智能策劃", en: "AI planning" } });
+lazyRoute("/tools/climate", () => import("./views/climate.js"), { title: { zh: "基地氣候工具", en: "Site climate tools" } });
 lazyRoute("/zhizhu", () => import("./views/zhizhu.js"), { title: { zh: "知築經緯", en: "ArchWeave" } });
 lazyRoute("/cross-history", () => import("./views/cross-history.js"), { title: { zh: "時空鑑築", en: "ChronoArch" } });
 lazyRoute("/history", () => import("./views/history.js"), { title: { zh: "歷史智能問答", en: "History Q&A" } });
@@ -49,7 +50,7 @@ function navItems() {
     { href: "/zhizhu", label: t("nav.aw"), active: inGroup(["/zhizhu"]), dot: "d1" },
     { href: "/cross-history", label: t("nav.ca"), active: inGroup(["/cross-history", "/history"]), dot: "d2" },
     { href: "/atlas", label: t("nav.atlas"), active: inGroup(["/atlas"]), dot: "d2" },
-    { href: "/home", label: t("nav.av"), active: inGroup(["/home", "/search", "/planning"]), dot: "d3" }
+    { href: "/home", label: t("nav.av"), active: inGroup(["/home", "/search", "/planning", "/tools"]), dot: "d3" }
   ];
 }
 
@@ -65,7 +66,19 @@ function renderTopbar() {
     h("span", null, h("span", { class: "brand-name" }, t("brand.name")), h("span", { class: "brand-sub" }, t("brand.sub")))
   );
 
-  const nav = h("nav", { class: "nav", "aria-label": t("nav.mainLabel") }, navItems().map(link));
+  const navToggle = h("button", { type: "button", class: "nav-toggle", "aria-label": t("nav.toggleLabel"), "aria-expanded": "false", "aria-controls": "main-nav", onClick: () => {
+    const nav = document.querySelector(".nav");
+    const open = nav?.classList.toggle("open") ?? false;
+    navToggle.setAttribute("aria-expanded", String(open));
+    const bars = navToggle.querySelectorAll(".bar");
+    if (bars.length === 3) {
+      bars[0].style.transform = open ? "rotate(45deg) translate(4px, 4px)" : "";
+      bars[1].style.opacity = open ? "0" : "1";
+      bars[2].style.transform = open ? "rotate(-45deg) translate(4px, -4px)" : "";
+    }
+  } }, h("span", { class: "bar" }), h("span", { class: "bar" }), h("span", { class: "bar" }));
+
+  const nav = h("nav", { class: "nav", id: "main-nav", "aria-label": t("nav.mainLabel") }, navItems().map(link));
 
   const langToggle = h("div", { class: "lang-toggle", role: "group", "aria-label": t("nav.langLabel") },
     h("button", { type: "button", class: lang === "zh" ? "on" : "", "aria-pressed": lang === "zh", onClick: () => setLang("zh") }, t("lang.zh")),
@@ -94,7 +107,7 @@ function renderTopbar() {
     right.push(h("a", { class: "btn-nav-ghost", href: "#/login" }, t("nav.login")));
   }
 
-  bar.replaceChildren(h("div", { class: "topbar-inner" }, brand, nav, h("div", { class: "topbar-right" }, right)));
+  bar.replaceChildren(h("div", { class: "topbar-inner" }, brand, navToggle, nav, h("div", { class: "topbar-right" }, right)));
 }
 
 function renderFooter() {
@@ -117,6 +130,7 @@ function renderFooter() {
       col(t("footer.col.platform"), [
         { href: "/", label: t("nav.home") },
         { href: "/atlas", label: t("nav.atlas") },
+        { href: "/tools/climate", label: t("footer.link.climate") },
         { href: "/about", label: t("footer.about") },
         { href: "/feedback", label: t("nav.feedback") }
       ]),

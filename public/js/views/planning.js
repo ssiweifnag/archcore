@@ -246,6 +246,14 @@ function renderPlanning(mount, ctx) {
     creditsNote
   ));
 
+  // Carry a Taiwanese city named in the brief over to the climate tools.
+  const climateLink = h("a", { class: "btn btn-sm btn-outline", href: "#/tools/climate", onClick: (e) => {
+    const brief = (textarea.value || st.prompt).replace(/台/g, "臺");
+    const city = [["臺北", "taipei"], ["臺中", "taichung"], ["臺南", "tainan"], ["高雄", "kaohsiung"], ["花蓮", "hualien"]].find(([name]) => brief.includes(name));
+    e.currentTarget.href = city ? `#/tools/climate?city=${city[1]}` : "#/tools/climate";
+  } }, t("footer.link.climate"));
+  root.querySelector(".page-head").appendChild(climateLink);
+
   // ── compose ────────────────────────────────────────────────────
   const textarea = h("textarea", { class: "input pl-textarea", rows: "4", maxlength: String(MAX_PROMPT), placeholder: t("pl.compose.ph"), "aria-label": t("pl.compose.title") });
   const counter = h("span", { class: "tiny muted" }, t("pl.compose.hint", { n: 0 }));

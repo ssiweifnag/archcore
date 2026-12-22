@@ -640,3 +640,27 @@ body *{visibility:hidden;}
 .print-area .md h1,.print-area .md h2,.print-area .md h3{break-after:avoid;}
 .print-area .md-gallery{grid-template-columns:repeat(2,1fr);}
 }
+
+/* Site climate tools */
+.cl-page{display:flex;flex-direction:column;gap:18px;}
+.cl-page .page-head{margin-bottom:0;}
+.cl-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;}
+.cl-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px;}
+.cl-page input[type=range]{width:100%;}
+.cl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0;}
+.cl-stat{border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px;display:flex;flex-direction:column;}
+.cl-stat span{font-size:.78rem;color:var(--text-500);}
+.cl-stat b{font-size:1.08rem;font-variant-numeric:tabular-nums;}
+.cl-chart{display:block;width:100%;max-width:360px;margin:0 auto;}
+.cl-bars{display:block;width:100%;}
+.cl-ring{fill:none;stroke:var(--line-strong);}
+.cl-ref{fill:none;stroke:var(--line-strong);stroke-width:1.5;}
+.cl-day{fill:none;stroke:var(--vermilion);stroke-width:2.5;}
+.cl-sun{fill:var(--vermilion);}
+.cl-dir{font-size:12px;text-anchor:middle;fill:var(--text-500);}
+.cl-in{fill:var(--agent-ca);}
+.cl-out{fill:var(--vermilion);}
+.cl-months{margin-top:10px;}
+.cl-page .row{margin-top:10px;gap:8px;}
+.cl-map{width:100%;height:280px;border:0;margin-top:12px;border-radius:var(--radius);}
+@media (max-width:860px){.cl-cols{grid-template-columns:1fr;}}
