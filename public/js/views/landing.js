@@ -3,7 +3,7 @@
 // scrollytelling path, editorial spread + agent dossiers, bento capabilities and CTA.
 // Motion is dependency-free (lib/motion.js) and fully disabled under prefers-reduced-motion.
 
-import { t, pick, isEn } from "../i18n.js";
+import { t, pick, isEn, getLang } from "../i18n.js";
 import { h, svgIcon, ICONS, fmtNum } from "../ui.js";
 import { get } from "../api.js";
 import { route, buildHash } from "../router.js";
@@ -95,29 +95,47 @@ function bentoVisual(kind) {
       h("span", { class: "bt-stream-caret" })
     );
   }
-  if (kind === "credits") {
-    return h("div", { class: "bt-vis bt-cred-wrap", "aria-hidden": "true" },
-      h("span", { class: "bt-cred" }, "200"),
-      h("span", { class: "bt-cred-unit mono" }, "CREDITS")
+  if (kind === "open") {
+    return h("div", { class: "bt-vis bt-open", "aria-hidden": "true" },
+      h("span", { class: "bt-open-badge" }, pick("免帳號 · 直接試用", "No account · try it")),
+      h("span", { class: "bt-open-line", "aria-hidden": "true" }),
+      h("span", { class: "bt-open-badge dim" }, pick("訪客每日免費額度", "Free daily guest quota"))
     );
   }
-  if (kind === "nim") {
-    return h("div", { class: "bt-vis bt-nim", "aria-hidden": "true" },
-      h("span", { class: "bt-nim-dot" }), h("code", null, "NVIDIA NIM"));
+  if (kind === "floor3d") {
+    return h("div", { class: "bt-vis bt-floor3d", "aria-hidden": "true", html: `
+      <svg viewBox="0 0 180 84" focusable="false">
+        <g fill="none" stroke="#93b1f7" stroke-width="1.2" opacity=".75">
+          <path d="M30 40 L90 12 L150 40" />
+          <path d="M30 40 L30 62 L90 90 L150 62 L150 40" transform="translate(0,-18)" />
+          <path d="M30 22 L90 -6 L150 22" transform="translate(0,18)" />
+          <path d="M90 12 L90 30" />
+        </g>
+        <g fill="#0a1f38" stroke="#93b1f7" stroke-width="1.4" transform="translate(0,-8)">
+          <path d="M60 44 L90 30 L120 44 L90 58 Z" />
+        </g>
+        <circle cx="90" cy="22" r="4" fill="#ff9d85" />
+      </svg>` });
   }
-  return h("div", { class: "bt-vis bt-term", "aria-hidden": "true" },
-    h("code", null, h("span", { class: "bt-term-prompt" }, "$ "), "node server.mjs"),
-    h("span", { class: "bt-stream-caret" })
-  );
+  return h("div", { class: "bt-vis bt-globe", "aria-hidden": "true", html: `
+    <svg viewBox="0 0 180 84" focusable="false">
+      <g fill="none" stroke="#93b1f7" stroke-width="1.2" opacity=".8">
+        <circle cx="90" cy="42" r="30" />
+        <ellipse cx="90" cy="42" rx="30" ry="12" />
+        <ellipse cx="90" cy="42" rx="12" ry="30" />
+        <path d="M60 42 H120" />
+      </g>
+      <circle cx="104" cy="32" r="3.4" fill="#ff9d85" /><circle cx="76" cy="52" r="3.4" fill="#ff9d85" />
+    </svg>` });
 }
 
 const BENTO = [
   { area: "a", key: "cap1", visual: "media", big: true },
   { area: "b", key: "cap2", visual: "graph" },
   { area: "c", key: "cap3", visual: "stream" },
-  { area: "d", key: "cap4", visual: "credits" },
-  { area: "e", key: "cap5", visual: "nim" },
-  { area: "f", key: "cap6", visual: "terminal" }
+  { area: "d", key: "cap4", visual: "open" },
+  { area: "e", key: "cap5", visual: "floor3d" },
+  { area: "f", key: "cap6", visual: "globe" }
 ];
 
 function bentoTile(b, i) {
@@ -416,21 +434,77 @@ function renderLanding(mount) {
     )
   );
 
-  // ── 7 · Colophon CTA ───────────────────────────────────────────
+  // ── 7 · Live demo: generate a 3D floor plan right here ─────────
+  const demoImg = h("img", { class: "demo-fig", alt: pick("剖切式 3D 平面圖", "Cutaway 3D floor plan") });
+  const demoProg = h("select", { class: "demo-select", "aria-label": t("landing.demo.prog") },
+    [
+      ["school", pick("學校", "School")], ["library", pick("圖書館", "Library")],
+      ["culture", pick("文化館", "Culture centre")], ["housing", pick("住宅", "Housing")],
+      ["renewal", pick("都市更新", "Urban renewal")], ["exhibition", pick("展覽館", "Exhibition")],
+      ["generic", pick("綜合大樓", "Mixed-use")]
+    ].map(([v, l]) => h("option", { value: v }, l)));
+  const demoSite = h("select", { class: "demo-select", "aria-label": t("landing.demo.site") },
+    [
+      ["default", pick("一般街廓", "Standard block")], ["slope", pick("坡地", "Slope")],
+      ["water", pick("水岸", "Waterfront")], ["urban", pick("都會", "Urban")],
+      ["oldtown", pick("舊城", "Old town")], ["nature", pick("自然", "Nature")]
+    ].map(([v, l]) => h("option", { value: v }, l)));
+  const demoSeed = h("input", { class: "demo-seed mono", type: "number", min: "1", max: "9999", value: "42", "aria-label": t("landing.demo.seed") });
+  const demoGltf = h("a", { class: "btn btn-outline btn-sm", target: "_blank", rel: "noopener noreferrer" }, t("landing.demo.gltf"), " ↓");
+  const demoParams = () => {
+    const q = `prog=${demoProg.value}&site=${demoSite.value}&seed=${Math.max(1, Math.min(9999, Number(demoSeed.value) || 1))}&lang=${getLang()}`;
+    demoImg.src = `/api/legacy/planning/figure.svg?type=plan3d&mode=cutaway&${q}`;
+    demoImg.alt = `${pick("剖切式 3D 平面圖", "Cutaway 3D floor plan")} · ${demoProg.value} / ${demoSite.value} / ${demoSeed.value}`;
+    demoGltf.href = `/api/legacy/planning/floorplan.gltf?${q}`;
+  };
+  demoProg.addEventListener("change", demoParams);
+  demoSite.addEventListener("change", demoParams);
+  demoSeed.addEventListener("change", demoParams);
+  demoParams();
+  const demo = h("section", { class: "landing-section landing-paper demo-section", id: "demo", "aria-labelledby": "demo-title" },
+    h("div", { class: "container" },
+      h("div", { class: "section-head", "data-reveal": true },
+        h("span", { class: "kicker" }, t("landing.demo.kicker")),
+        h("h2", { id: "demo-title" }, t("landing.demo.title")),
+        h("p", null, t("landing.demo.lead"))
+      ),
+      h("div", { class: "demo-grid", "data-reveal": true },
+        h("div", { class: "demo-controls" },
+          h("label", { class: "demo-field" }, h("span", { class: "demo-k mono" }, t("landing.demo.prog")), demoProg),
+          h("label", { class: "demo-field" }, h("span", { class: "demo-k mono" }, t("landing.demo.site")), demoSite),
+          h("label", { class: "demo-field" }, h("span", { class: "demo-k mono" }, t("landing.demo.seed")), demoSeed),
+          h("div", { class: "demo-actions" },
+            h("button", { type: "button", class: "btn btn-primary", onClick: demoParams }, t("landing.demo.regen")),
+            demoGltf
+          ),
+          h("p", { class: "demo-note mono" }, t("landing.demo.note"))
+        ),
+        h("figure", { class: "demo-stage" },
+          demoImg,
+          h("figcaption", { class: "demo-cap mono" }, t("landing.demo.note"))
+        )
+      ),
+      h("div", { class: "demo-foot" },
+        h("a", { class: "btn btn-primary", href: "#/planning" }, t("landing.demo.open"), " →")
+      )
+    )
+  );
+
+  // ── 8 · Colophon CTA ───────────────────────────────────────────
   const cta = h("section", { class: "landing-section landing-cta" },
     h("div", { class: "container" },
       h("div", { class: "cta-band", "data-reveal": true },
         h("div", null, h("h2", null, t("landing.cta.title")), h("p", null, t("landing.cta.desc"))),
         h("div", { class: "row" },
-          h("a", { class: "btn btn-primary btn-lg", href: "#/login?tab=register" }, t("landing.cta.register")),
-          h("a", { class: "btn btn-on-dark btn-lg", href: "#/login" }, t("landing.cta.login")),
+          h("a", { class: "btn btn-primary btn-lg", href: "#/planning" }, t("landing.cta.try"), " →"),
+          h("a", { class: "btn btn-on-dark btn-lg", href: "#/login?tab=register" }, t("landing.cta.register")),
           h("a", { class: "btn btn-ghost btn-lg on-dark", href: "#/atlas", style: "color:var(--gold-300)" }, t("landing.cta.atlas"))
         )
       )
     )
   );
 
-  const root = h("div", { class: "landing" }, hero, band, atlas, scrolly, paper, caps, cta);
+  const root = h("div", { class: "landing" }, hero, band, atlas, scrolly, paper, caps, demo, cta);
   mount.replaceChildren(root);
 
   // ── Motion (progressive enhancement; all no-ops under reduced motion) ──

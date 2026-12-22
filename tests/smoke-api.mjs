@@ -86,7 +86,7 @@ check("credits consume unknown 400", r.status === 400);
 r = await j("POST", "/api/legacy/credits/consume", { action: "summarize" });
 check("credits consume requires auth", r.status === 401);
 r = await j("POST", "/api/legacy/summarize", { query: "x" });
-check("summarize requires auth", r.status === 401);
+check("summarize guest ok (no token)", r.status === 200 && typeof r.data.summary === "string" && r.data.summary.length > 0 && r.data.cost === 2, JSON.stringify(r.data).slice(0, 160));
 
 // history CRUD
 r = await j("GET", "/api/legacy/history/planning", null, token);

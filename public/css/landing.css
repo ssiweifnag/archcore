@@ -430,3 +430,38 @@ grid-template-areas:"a a" "b c" "d d" "e e" "f f";
 .landing .atlas-side{grid-template-columns:1fr;}
 .pc-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+/* 7 · Live demo (paper break) */
+.demo-section .section-head .kicker{color:var(--vermilion-600);}
+.demo-section .section-head h2{color:var(--ink-900);}
+.demo-section .section-head p{color:var(--text-700);}
+.demo-grid{
+display:grid;grid-template-columns:minmax(270px,.42fr) minmax(0,1fr);
+gap:clamp(18px,2.4vw,32px);align-items:start;
+}
+.demo-controls{
+display:grid;gap:16px;padding:22px 22px 18px;border-radius:var(--radius);
+background:var(--paper-50);border:1px solid var(--line-strong);
+border-top:3px solid var(--vermilion);box-shadow:var(--shadow-sheet);
+}
+.demo-field{display:grid;gap:7px;}
+.demo-k{font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-500);}
+.demo-select,.demo-seed{
+width:100%;padding:9px 12px;border-radius:var(--radius-sm);
+border:1px solid var(--line-strong);background:#fff;color:var(--ink-900);
+font:inherit;font-size:.92rem;
+}
+.demo-select:focus-visible,.demo-seed:focus-visible{outline:2px solid var(--cobalt-500);outline-offset:1px;}
+.demo-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.demo-note{margin:2px 0 0;font-size:.66rem;letter-spacing:.1em;color:var(--text-500);line-height:1.8;}
+.demo-stage{margin:0;padding:14px;border-radius:var(--radius);background:#fff;border:1px solid var(--line-strong);box-shadow:var(--shadow-sheet);}
+.demo-fig{display:block;width:100%;height:auto;background:var(--paper-100);}
+.demo-cap{margin:10px 4px 0;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-500);}
+.demo-foot{margin-top:clamp(18px,2.4vw,28px);}
+.bt-open{display:grid;gap:12px;align-content:center;justify-items:start;}
+.bt-open-badge{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cobalt-200);padding:6px 14px;border:1px dashed rgba(var(--accent-light-rgb),.42);border-radius:999px;background:rgba(7,19,31,.45);}
+.bt-open-badge.dim{color:rgba(214,226,250,.6);}
+.bt-open-line{width:76px;height:2px;background:linear-gradient(90deg,var(--vermilion),transparent);}
+.bt-floor3d svg,.bt-globe svg{display:block;width:100%;height:auto;}
+@media (max-width:900px){
+.demo-grid{grid-template-columns:1fr;}
+}

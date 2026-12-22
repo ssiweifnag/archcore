@@ -132,7 +132,8 @@ check("empty prompt 400", s.status === 400);
 s = await stream({ mode: "refine", instruction: "x", previous: null, lang: "zh" }, 400);
 check("missing context 400", s.status === 400);
 const noAuth = await fetch(B + "/api/legacy/planning/generate_stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: "x" }) });
-check("unauthorized 401", noAuth.status === 401);
+check("guest stream accepted 200 (no token)", noAuth.status === 200);
+await noAuth.text();
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll planning stream checks passed");
 process.exit(failed ? 1 : 0);

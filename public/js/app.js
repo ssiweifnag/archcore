@@ -15,12 +15,12 @@ import "./views/landing.js";
 lazyRoute("/about", () => import("./views/about.js"), { title: { zh: "關於平台", en: "About" } });
 lazyRoute("/feedback", () => import("./views/feedback.js"), { title: { zh: "意見回饋", en: "Feedback" } });
 lazyRoute("/login", () => import("./views/login.js"), { title: { zh: "登入", en: "Sign in" } });
-lazyRoute("/home", () => import("./views/archvista-home.js"), { auth: true, title: { zh: "繪真見築", en: "ArchVista" } });
-lazyRoute("/search", () => import("./views/search.js"), { auth: true, title: { zh: "案例檢索", en: "Case search" } });
-lazyRoute("/planning", () => import("./views/planning.js"), { auth: true, title: { zh: "智能策劃", en: "AI planning" } });
-lazyRoute("/zhizhu", () => import("./views/zhizhu.js"), { auth: true, title: { zh: "知築經緯", en: "ArchWeave" } });
-lazyRoute("/cross-history", () => import("./views/cross-history.js"), { auth: true, title: { zh: "時空鑑築", en: "ChronoArch" } });
-lazyRoute("/history", () => import("./views/history.js"), { auth: true, title: { zh: "歷史智能問答", en: "History Q&A" } });
+lazyRoute("/home", () => import("./views/archvista-home.js"), { title: { zh: "繪真見築", en: "ArchVista" } });
+lazyRoute("/search", () => import("./views/search.js"), { title: { zh: "案例檢索", en: "Case search" } });
+lazyRoute("/planning", () => import("./views/planning.js"), { title: { zh: "智能策劃", en: "AI planning" } });
+lazyRoute("/zhizhu", () => import("./views/zhizhu.js"), { title: { zh: "知築經緯", en: "ArchWeave" } });
+lazyRoute("/cross-history", () => import("./views/cross-history.js"), { title: { zh: "時空鑑築", en: "ChronoArch" } });
+lazyRoute("/history", () => import("./views/history.js"), { title: { zh: "歷史智能問答", en: "History Q&A" } });
 lazyRoute("/atlas", () => import("./views/atlas.js"), { title: { zh: "全球建築圖譜", en: "World atlas" }, dark: false });
 lazyRoute("/admin/stats", () => import("./views/admin.js"), {
   auth: true,
