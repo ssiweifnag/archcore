@@ -1,0 +1,67 @@
+# Continuous integration for ArchCore.
+# Zero-dependency Node runtime: no install or build step is required.
+# Each smoke suite runs in its own matrix job; the bundle budget gate runs separately.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke · ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: api
+            command: node tests/run-smoke.mjs tests/smoke-api.mjs 4391
+          - suite: planning
+            command: node tests/run-smoke.mjs tests/smoke-planning.mjs 4392
+          - suite: autocases
+            command: npm test
+          - suite: nvidia
+            command: npm run test:nvidia
+          - suite: observability
+            command: npm run test:observability
+          - suite: credits-mcp
+            command: npm run test:credits-mcp
+          - suite: admin-console
+            command: npm run test:admin
+          - suite: i18n
+            command: npm run test:i18n
+          - suite: floorplan
+            command: npm run test:floorplan
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run smoke suite
+        run: ${{ matrix.command }}
+
+  budget:
+    name: Performance budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check bundle budgets
+        run: npm run perf:budget

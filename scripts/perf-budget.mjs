@@ -135,6 +135,16 @@ const totals = {
   all: pick(files)
 };
 
+// The browser loads one concatenated stylesheet (/css/app.css, built in
+// lib/static.mjs), so the CSS budget measures that bundle rather than the
+// per-file sum — one request, one brotli payload.
+const CSS_BUNDLE_SOURCES = ["tokens.css", "layout.css", "components.css", "pages.css", "landing.css", "zhizhu.css"];
+const cssBundleFiles = CSS_BUNDLE_SOURCES.map((name) => css.find((f) => f.rel === `css/${name}`)).filter(Boolean);
+if (cssBundleFiles.length !== CSS_BUNDLE_SOURCES.length) {
+  violations.push(`CSS bundle sources missing: expected ${CSS_BUNDLE_SOURCES.length} files, found ${cssBundleFiles.length}`);
+}
+const cssBundle = sizes(Buffer.concat(cssBundleFiles.map((f) => fs.readFileSync(f.full))));
+
 // Budgets. Text assets are served brotli-encoded when the browser supports it
 // (gzip otherwise), so brotli is the primary transfer budget.
 const BUDGETS = [
@@ -143,8 +153,8 @@ const BUDGETS = [
   { id: "total-js-br", label: "All JS including lazy chunks · brotli", actual: totals.initialJs.br + totals.lazyJs.br, limit: 200 * KIB },
   { id: "total-js-gz", label: "All JS including lazy chunks · gzip", actual: totals.initialJs.gz + totals.lazyJs.gz, limit: 300 * KIB },
   { id: "lazy-chunk-br", label: "Largest deferred (lazy) chunk · brotli", actual: Math.max(0, ...lazyJs.map((f) => f.br)), limit: 40 * KIB },
-  { id: "css-br", label: "All CSS · brotli", actual: totals.css.br, limit: 25 * KIB },
-  { id: "css-gz", label: "All CSS · gzip", actual: totals.css.gz, limit: 30 * KIB },
+  { id: "css-br", label: "CSS bundle /css/app.css · brotli", actual: cssBundle.br, limit: 25 * KIB },
+  { id: "css-gz", label: "CSS bundle /css/app.css · gzip", actual: cssBundle.gz, limit: 30 * KIB },
   { id: "html-br", label: "index.html · brotli", actual: totals.html.br, limit: 2 * KIB },
   { id: "single-js-br", label: "Largest single JS module · brotli", actual: Math.max(0, ...js.map((f) => f.br)), limit: 32 * KIB }
 ];

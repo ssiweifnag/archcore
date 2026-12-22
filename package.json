@@ -10,6 +10,7 @@
     "test": "node tests/smoke-autocases.mjs",
     "test:api": "node tests/smoke-api.mjs",
     "test:planning": "node tests/smoke-planning.mjs",
+    "test:floorplan": "node tests/smoke-floorplan.mjs",
     "test:nvidia": "node tests/smoke-nvidia.mjs",
     "test:admin": "node tests/smoke-admin-console.mjs",
     "test:observability": "node tests/smoke-observability.mjs",

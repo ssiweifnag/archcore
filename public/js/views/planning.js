@@ -60,7 +60,7 @@ addDict({
     "pl.doc.empty": "尚未生成策劃書，請在上方描述項目需求並點擊「生成策劃書」。",
     "pl.gallery.title": "案例圖片集",
     "pl.draw.title": "專案概念圖",
-    "pl.draw.hint": "依策劃書生成的總平面、首層平面、剖面、立面與軸測 3D 示意圖，可點擊開啟原圖。",
+    "pl.draw.hint": "依策劃書生成的總平面、首層平面、剖面、立面、軸測 3D 與 3D 平面圖示意，可點擊開啟原圖。",
     "pl.draw.note": "示意圖面，尺寸與形式將隨設計深化調整。",
     "pl.draw.open": "開啟原圖",
     "pl.chat.title": "補充提問與修訂",
@@ -144,7 +144,7 @@ addDict({
     "pl.doc.empty": "No brief yet — describe your project above and click “Generate brief”.",
     "pl.gallery.title": "Case image gallery",
     "pl.draw.title": "Concept drawings",
-    "pl.draw.hint": "Site plan, ground-floor plan, section, elevation and axonometric 3D diagrams generated from the brief — click to open the full drawing.",
+    "pl.draw.hint": "Site plan, ground-floor plan, section, elevation, axonometric 3D and 3D floor-plan diagrams generated from the brief — click to open the full drawing.",
     "pl.draw.note": "Schematic drawings; dimensions and form will develop with the design.",
     "pl.draw.open": "Open drawing",
     "pl.chat.title": "Follow-up questions & revision",
@@ -189,7 +189,7 @@ function withCost(label, n) {
 const STEPS = ["design_points", "keywords", "search", "document", "drawings", "gallery"];
 const MAX_PROMPT = 2000;
 const STEP_ICONS = { design_points: ICONS.doc, keywords: ICONS.spark, search: ICONS.search, document: ICONS.book, drawings: ICONS.image, gallery: ICONS.image };
-const FIG_NO = { site: "A-01", plan: "A-02", section: "A-03", elevation: "A-04", axon: "A-05" };
+const FIG_NO = { site: "A-01", plan: "A-02", section: "A-03", elevation: "A-04", axon: "A-05", plan3d: "A-06" };
 
 // Parse the drawing images embedded in a saved brief (section 7), so loading a
 // history item restores the drawing card without another request.
@@ -197,7 +197,7 @@ function drawingsFromDoc(doc) {
   const out = [];
   const re = /!\[([^\]]*)\]\((\/api\/legacy\/planning\/figure\.svg[^)]+)\)/g;
   let m;
-  while ((m = re.exec(String(doc || ""))) && out.length < 5) {
+  while ((m = re.exec(String(doc || ""))) && out.length < 6) {
     const url = m[2];
     let type = "site";
     try { type = new URLSearchParams(url.split("?")[1] || "").get("type") || "site"; } catch { /* keep site */ }
@@ -360,7 +360,7 @@ function renderPlanning(mount, ctx) {
 
   function figureTile(f) {
     const title = f.title || f.type;
-    return h("a", { class: `pl-figure${f.type === "axon" ? " is-3d" : ""}`, href: f.url, target: "_blank", rel: "noopener", title: `${title} — ${t("pl.draw.open")}` },
+    return h("a", { class: `pl-figure${f.type === "axon" || f.type === "plan3d" ? " is-3d" : ""}`, href: f.url, target: "_blank", rel: "noopener", title: `${title} — ${t("pl.draw.open")}` },
       h("span", { class: "pl-figure-img" }, h("img", { src: f.url, alt: title, loading: "lazy", decoding: "async" })),
       h("span", { class: "pl-figure-body" },
         h("b", null, `${f.no ? f.no + " · " : ""}${title}`),
