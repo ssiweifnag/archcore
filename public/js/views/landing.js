@@ -68,7 +68,7 @@ function scrollStep(s) {
 function bentoVisual(kind) {
   if (kind === "media") {
     const rows = [
-      [pick("照片", "Photo"), 86], [pick("圖紙", "Drawing"), 64], [pick("渲染", "Render"), 74]
+      [pick("示意圖", "Illustration"), 86], [pick("圖紙", "Drawing"), 64], [pick("渲染", "Render"), 74]
     ];
     return h("div", { class: "bt-vis bt-media", "aria-hidden": "true" },
       rows.map(([label, w]) => h("div", { class: "bt-media-row" },

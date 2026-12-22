@@ -34,7 +34,18 @@ transition:color .18s var(--ease),background .18s var(--ease);
 .nav-sep{width:1px;height:20px;background:var(--line-dark);margin:0 6px;flex:0 0 auto;}
 .nav-dot{width:6px;height:6px;border-radius:1px;background:var(--vermilion-300);flex:0 0 auto;}
 .nav-dot.d2{background:var(--cobalt-300);}
-.nav-dot.d3{background:#4fd6ab;}
+.nav-dot.d3{background:#4fd6ab.}
+.nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line-dark-strong);border-radius:var(--radius-sm);background:rgba(255,255,255,.03);color:rgba(224,234,250,.72);cursor:pointer;}
+.nav-toggle:hover{color:#fff;}
+.nav-toggle .bar{display:block;width:20px;height:2px;background:currentColor;margin:4px 0;transition:transform .2s var(--ease),opacity .2s var(--ease);}
+@media (max-width: 1054px) {
+  .nav-toggle{display:flex;}
+  .nav{position:absolute;top:calc(var(--nav-h) + 8px);right:16px;left:16px;flex-direction:column;align-items:stretch;padding:12px;background:rgba(8,25,44,.98);border:1px solid var(--line-dark);border-radius:var(--radius);box-shadow:var(--shadow-sheet);display:none;z-index:40;}
+  .nav.open{display:flex;}
+  .nav-link{width:100%;justify-content:flex-start;}
+  .nav-sep{width:100%;height:1px;margin:8px 0;}
+  .topbar-right{margin-left:0;}
+}
 .topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;}
 .lang-toggle{display:inline-flex;border:1px solid var(--line-dark-strong);border-radius:var(--radius-sm);padding:2px;background:rgba(255,255,255,.03);}
 .lang-toggle button{
@@ -66,6 +77,9 @@ transition:background .18s var(--ease),color .18s var(--ease),border-color .18s 
 .container-wide{width:min(100% - 32px,1360px);margin-inline:auto;}
 .page{padding:30px 0 56px;}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px;}
+.page-head > .kicker,
+.page-head > h1,
+.page-head > p{flex-basis:100%;}
 .page-head h1{margin-bottom:4px;}
 .page-head .kicker{margin-bottom:6px;}
 .kicker{
