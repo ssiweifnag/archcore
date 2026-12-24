@@ -456,6 +456,17 @@ font:inherit;font-size:.92rem;
 .demo-stage{margin:0;padding:14px;border-radius:var(--radius);background:#fff;border:1px solid var(--line-strong);box-shadow:var(--shadow-sheet);}
 .demo-fig{display:block;width:100%;height:auto;background:var(--paper-100);}
 .demo-cap{margin:10px 4px 0;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-500);}
+/* INT-06 room schedule (names + m² areas) under the demo figure */
+.demo-schedule:not(:empty){margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-strong);}
+.demo-sched-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
+.demo-sched-total{font-size:.74rem;color:var(--text-700);font-variant-numeric:tabular-nums;}
+.demo-sched-wrap{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-sm);}
+.demo-sched{width:100%;border-collapse:collapse;font-size:.84rem;}
+.demo-sched th,.demo-sched td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);}
+.demo-sched thead th{position:sticky;top:0;z-index:1;background:var(--paper-50);color:var(--text-500);font-size:.68rem;letter-spacing:.08em;font-weight:600;}
+.demo-sched th.num,.demo-sched td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.demo-sched tbody tr:last-child td{border-bottom:0;}
+.demo-sched-floor td{background:var(--paper-100);font-weight:600;color:var(--text-700);font-size:.76rem;letter-spacing:.06em;}
 .demo-foot{margin-top:clamp(18px,2.4vw,28px);}
 .bt-open{display:grid;gap:12px;align-content:center;justify-items:start;}
 .bt-open-badge{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cobalt-200);padding:6px 14px;border:1px dashed rgba(var(--accent-light-rgb),.42);border-radius:999px;background:rgba(7,19,31,.45);}

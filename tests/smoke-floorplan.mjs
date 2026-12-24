@@ -11,7 +11,9 @@ import {
   INTERIOR_PROGRAM_KEYS,
   renderPlan3dSvg,
   PLAN3D_MODES,
-  exportGltf
+  exportGltf,
+  roomSchedule,
+  roomArea
 } from "../lib/floorplan.mjs";
 
 let failed = 0;
@@ -121,6 +123,30 @@ function checkGltf(label, programme) {
 const interiorGltf = checkGltf("interior gltf", buildInteriorProgramme({ typeKey: "storefront", conditionKey: "arcade", seed: 9 }));
 check("interior gltf names the sales-floor mesh", interiorGltf.meshes.some((m) => m.name.includes("in-0")));
 checkGltf("building gltf", buildSpatialProgramme({ programKey: "school", siteKey: "urban", classes: 12, seed: 3 }));
+
+// ── INT-06 room schedule (names + areas) ─────────────────────────────
+const sch = roomSchedule(p);
+check("schedule: unit is m²", sch.unit === "m²");
+check("schedule: one entry per floor", sch.floors.length === p.levels.length, `${sch.floors.length}/${p.levels.length}`);
+check("schedule: every placed room listed with a name", sch.floors.every((f, i) => f.rooms.length === p.levels[i].placed.length && f.rooms.every((r) => typeof r.name === "string" && r.name.length > 0)));
+check("schedule: room area = w × d rounded to 0.1", sch.floors.every((f, i) => f.rooms.every((r, j) => {
+  const pr = p.levels[i].placed[j];
+  return r.area === roomArea(pr) && r.area === Math.round(pr.w * pr.d * 10) / 10 && r.area > 0;
+})));
+check("schedule: floor net area = sum of its rooms", sch.floors.every((f) => Math.abs(f.netArea - f.rooms.reduce((s, r) => s + r.area, 0)) < 0.11));
+check("schedule: total net area = sum of floors", Math.abs(sch.totals.netArea - sch.floors.reduce((s, f) => s + f.netArea, 0)) < 0.11);
+check("schedule: room count matches", sch.totals.rooms === sch.floors.reduce((s, f) => s + f.roomCount, 0) && sch.totals.rooms === rooms.length, `${sch.totals.rooms}/${rooms.length}`);
+check("schedule: floor area = footprint × floors", sch.totals.floorArea === Math.round(p.footprint.w * p.footprint.d * p.levels.length * 10) / 10, String(sch.totals.floorArea));
+check("schedule: corridor + core areas reported", sch.totals.corridorArea > 0 && sch.totals.coreArea > 0, `${sch.totals.corridorArea}/${sch.totals.coreArea}`);
+check("schedule: efficiency within (0, 1]", sch.totals.efficiency > 0 && sch.totals.efficiency <= 1, String(sch.totals.efficiency));
+check("schedule: JSON-safe", !/NaN|undefined/.test(JSON.stringify(sch)));
+const isch = roomSchedule(buildInteriorProgramme({ typeKey: "residential-unit", conditionKey: "corner", seed: 5, lang: "zh" }));
+check("interior schedule: single floor with named rooms", isch.floors.length === 1 && isch.floors[0].floor === 1 && isch.floors[0].rooms.length === 7 && isch.floors[0].rooms.some((r) => r.name === "客廳") && isch.floors[0].rooms.every((r) => r.area > 0), JSON.stringify(isch.floors[0].rooms.map((r) => r.name)));
+const ischEn = roomSchedule(buildInteriorProgramme({ typeKey: "residential-unit", conditionKey: "corner", seed: 5, lang: "en" }));
+check("interior schedule follows programme language", ischEn.floors[0].rooms.some((r) => r.name === "Living room"));
+const areaSvg = renderPlan3dSvg({ prog: "residential-unit", site: "corner", seed: 5, lang: "zh" });
+check("svg labels carry room names and m² areas", areaSvg.includes("客廳") && areaSvg.includes(" m²") && !/NaN|undefined/.test(areaSvg));
+check("svg area label matches schedule value", isch.floors[0].rooms.some((r) => areaSvg.includes(`${Number.isInteger(r.area) ? r.area : r.area.toFixed(1)} m²`)), isch.floors[0].rooms.map((r) => r.area).join(","));
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll floor-plan checks passed");
 process.exit(failed ? 1 : 0);

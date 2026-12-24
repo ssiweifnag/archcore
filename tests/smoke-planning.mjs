@@ -86,6 +86,13 @@ const fpD = (programme.footprint || {}).d;
 const roomsIn = lvls.every((l) => (l.placed || []).every((r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= fpW && r.y + r.d <= fpD));
 check("floorplan: programme JSON, floors 2..6, one level per floor", fp.status === 200 && fpData.success === true && programme.floors >= 2 && programme.floors <= 6 && lvls.length === programme.floors, JSON.stringify({ s: fp.status, f: programme.floors, l: lvls.length }));
 check("floorplan: L1 starts with the entrance hall; rooms inside footprint", (lvls[0]?.placed || []).some((r) => r.id === "r-lobby") && roomsIn, JSON.stringify({ l1: (lvls[0]?.placed || []).length }));
+const sch = fpData.schedule || {};
+const schRooms = (sch.floors || []).flatMap((f) => f.rooms || []);
+check("floorplan: room schedule lists every room with name + area", sch.unit === "m²" && (sch.floors || []).length === lvls.length && schRooms.length === lvls.reduce((s, l) => s + (l.placed || []).length, 0) && schRooms.every((r) => typeof r.name === "string" && r.name.length > 0 && r.area > 0) && (sch.totals || {}).netArea > 0 && (sch.totals || {}).floorArea > 0, JSON.stringify({ n: schRooms.length, t: sch.totals }));
+const fpInt = await fetch(B + "/api/legacy/planning/floorplan.json?prog=residential-unit&site=corner&seed=5&lang=zh");
+const fpIntData = await fpInt.json().catch(() => ({}));
+const intRooms = ((fpIntData.schedule || {}).floors || []).flatMap((f) => f.rooms || []);
+check("floorplan: interior schedule names rooms with areas (客廳 …)", fpInt.status === 200 && intRooms.length === 7 && intRooms.some((r) => r.name === "客廳") && intRooms.every((r) => r.area > 0), JSON.stringify(intRooms.map((r) => r.name)));
 const previous = { prompt: done1.prompt, keywords: done1.keywords, cases: done1.cases, document: doc };
 
 // 2) ask

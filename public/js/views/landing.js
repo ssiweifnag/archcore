@@ -470,11 +470,58 @@ function renderLanding(mount) {
   refreshDemoSites();
   const demoSeed = h("input", { class: "demo-seed mono", type: "number", min: "1", max: "9999", value: "42", "aria-label": t("landing.demo.seed") });
   const demoGltf = h("a", { class: "btn btn-outline btn-sm", target: "_blank", rel: "noopener noreferrer" }, t("landing.demo.gltf"), " ↓");
+  // INT-06: room schedule (names + areas) under the figure, from floorplan.json.
+  const demoSchedule = h("div", { class: "demo-schedule", "aria-live": "polite" });
+  let demoSchedSeq = 0;
+  const fmtArea = (n) => fmtNum(Number.isInteger(n) ? n : Math.round(n * 10) / 10);
+  const renderDemoSchedule = (schedule) => {
+    if (!schedule || !Array.isArray(schedule.floors) || !schedule.floors.length) { demoSchedule.replaceChildren(); return; }
+    const multi = schedule.floors.length > 1;
+    const rows = [];
+    schedule.floors.forEach((f) => {
+      if (multi) rows.push(h("tr", { class: "demo-sched-floor" }, h("td", { colspan: "2" }, `${t("landing.demo.sched.floor")} ${f.floor}`)));
+      (f.rooms || []).forEach((r) => rows.push(h("tr", null,
+        h("td", null, r.name),
+        h("td", { class: "num" }, fmtArea(r.area))
+      )));
+    });
+    const tot = schedule.totals || {};
+    demoSchedule.replaceChildren(
+      h("div", { class: "demo-sched-head" },
+        h("span", { class: "demo-k mono" }, t("landing.demo.sched.title")),
+        h("span", { class: "demo-sched-total" }, t("landing.demo.sched.total", {
+          n: fmtNum(tot.rooms || 0),
+          net: fmtArea(tot.netArea || 0),
+          gfa: fmtArea(tot.floorArea || 0),
+          eff: Math.round((tot.efficiency || 0) * 100)
+        }))
+      ),
+      h("div", { class: "demo-sched-wrap" },
+        h("table", { class: "demo-sched" },
+          h("thead", null, h("tr", null,
+            h("th", null, t("landing.demo.sched.room")),
+            h("th", { class: "num" }, t("landing.demo.sched.area"))
+          )),
+          h("tbody", null, rows)
+        )
+      )
+    );
+  };
+  const loadDemoSchedule = async (q) => {
+    const seq = ++demoSchedSeq;
+    try {
+      const d = await get(`/api/legacy/planning/floorplan.json?${q}`);
+      if (seq === demoSchedSeq) renderDemoSchedule(d && d.schedule);
+    } catch {
+      if (seq === demoSchedSeq) demoSchedule.replaceChildren();
+    }
+  };
   const demoParams = () => {
     const q = `prog=${demoProg.value}&site=${demoSite.value}&seed=${Math.max(1, Math.min(9999, Number(demoSeed.value) || 1))}&lang=${getLang()}`;
     demoImg.src = `/api/legacy/planning/figure.svg?type=plan3d&mode=cutaway&${q}`;
     demoImg.alt = `${pick("剖切式 3D 平面圖", "Cutaway 3D floor plan")} · ${demoProg.value} / ${demoSite.value} / ${demoSeed.value}`;
     demoGltf.href = `/api/legacy/planning/floorplan.gltf?${q}`;
+    loadDemoSchedule(q);
   };
   demoProg.addEventListener("change", () => { refreshDemoSites(); demoParams(); });
   demoSite.addEventListener("change", demoParams);
@@ -500,7 +547,8 @@ function renderLanding(mount) {
         ),
         h("figure", { class: "demo-stage" },
           demoImg,
-          h("figcaption", { class: "demo-cap mono" }, t("landing.demo.note"))
+          h("figcaption", { class: "demo-cap mono" }, t("landing.demo.note")),
+          demoSchedule
         )
       ),
       h("div", { class: "demo-foot" },

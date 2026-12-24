@@ -164,7 +164,12 @@ addDict({
     "landing.demo.regen": "重新生成",
     "landing.demo.gltf": "下載 GLTF",
     "landing.demo.open": "在智能策劃中繼續",
-    "landing.demo.note": "由確定性引擎即時生成 · 公開端點 · 免帳號"
+    "landing.demo.note": "由確定性引擎即時生成 · 公開端點 · 免帳號",
+    "landing.demo.sched.title": "房間面積表",
+    "landing.demo.sched.floor": "樓層",
+    "landing.demo.sched.room": "房間",
+    "landing.demo.sched.area": "面積（m²）",
+    "landing.demo.sched.total": "共 {n} 間 · 淨面積 {net} m² · 樓地板 {gfa} m² · 使用效率 {eff}%"
   },
   en: {
     "landing.title": "Home",
@@ -327,6 +332,11 @@ addDict({
     "landing.demo.regen": "Regenerate",
     "landing.demo.gltf": "Download GLTF",
     "landing.demo.open": "Continue in AI planning",
-    "landing.demo.note": "Generated live by the deterministic engine · public endpoint · no account"
+    "landing.demo.note": "Generated live by the deterministic engine · public endpoint · no account",
+    "landing.demo.sched.title": "Room schedule",
+    "landing.demo.sched.floor": "Floor",
+    "landing.demo.sched.room": "Room",
+    "landing.demo.sched.area": "Area (m²)",
+    "landing.demo.sched.total": "{n} rooms · net {net} m² · floor area {gfa} m² · efficiency {eff}%"
   }
 });
