@@ -39,9 +39,9 @@ r = await j("GET", "/api/legacy/credits/balance", null, token);
 check("balance", r.status === 200 && r.data.credits === 200 && r.data.max === null, JSON.stringify(r.data));
 
 r = await j("GET", "/api/legacy/stats");
-check("stats", r.status === 200 && r.data.cases === 67 && r.data.images === 201 && r.data.registered_users >= 1);
+check("stats", r.status === 200 && r.data.cases >= 67 && r.data.images === r.data.cases * 3 && r.data.registered_users >= 1);
 r = await j("GET", "/api/legacy/cases/meta");
-check("cases meta", r.status === 200 && r.data.total === 67 && r.data.types.length > 5 && r.data.materials.length > 5 && r.data.yearRange.min < 0, JSON.stringify(r.data).slice(0, 160));
+check("cases meta", r.status === 200 && r.data.total >= 67 && r.data.types.length > 5 && r.data.materials.length > 5 && r.data.yearRange.min < 0, JSON.stringify(r.data).slice(0, 160));
 r = await j("GET", "/api/legacy/cases/W028");
 check("case detail", r.status === 200 && r.data.case.project_name === "落水山莊" && r.data.case.images.length === 3 && r.data.case.features.length === 15);
 r = await j("GET", "/api/legacy/cases/W029/image/1");
@@ -107,37 +107,32 @@ check("search history clear", r.status === 200);
 
 // history agent + atlas
 r = await j("GET", "/api/history/graph");
-check("history graph", r.status === 200 && r.data.nodes.length > 100 && r.data.edges.length > 200 && r.data.counts.case === 67, JSON.stringify(r.data.counts));
+check("history graph", r.status === 200 && r.data.nodes.length > 100 && r.data.edges.length > 200 && r.data.counts.case >= 67, JSON.stringify(r.data.counts));
 r = await j("GET", "/api/history/cases");
-check("history cases", r.status === 200 && r.data.cases.length === 67 && r.data.suggested.zh.length >= 6 && r.data.suggested.en.length >= 5);
+check("history cases", r.status === 200 && r.data.cases.length >= 67 && r.data.suggested.zh.length >= 6 && r.data.suggested.en.length >= 5);
 r = await j("GET", "/api/atlas/cases");
-check("atlas payload", r.status === 200 && r.data.cases.length === 67 && r.data.chapters.length === 14 && r.data.legend.typeEn);
+check("atlas payload", r.status === 200 && r.data.cases.length >= 67 && r.data.chapters.length === 14 && r.data.legend.typeEn);
 r = await j("GET", "/api/atlas/cases/W006");
 check("atlas case", r.status === 200 && r.data.case.name === "帕德嫩神廟");
 
-// RAG / history QA (each answer costs history_ask = 1 credit)
+// RAG / history QA (history_ask is free: cost 0, balance unchanged)
 r = await j("POST", "/api/rag/search", { question: "哪些伊斯蘭建築使用穹頂？", lang: "zh" }, token);
-bal -= 1;
-check("rag search zh", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.cases.some((c) => c.project_name === "圓頂清真寺") && r.data.credits === bal && r.data.cost === 1, JSON.stringify(r.data).slice(0, 200));
+check("rag search zh", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.cases.some((c) => c.project_name === "圓頂清真寺") && r.data.credits === bal && r.data.cost === 0, JSON.stringify(r.data).slice(0, 200));
 console.log("        cases:", r.data.cases?.map((c) => c.project_name).join(", "), "| credits:", r.data.credits);
 r = await j("POST", "/api/rag/search", { question: "Which buildings use both domes and stone?", lang: "en" }, token);
-bal -= 1;
-check("rag search en", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.answer.includes("Case") && r.data.credits === bal, JSON.stringify(r.data).slice(0, 200));
+check("rag search en", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.answer.includes("Case") && r.data.credits === bal && r.data.cost === 0, JSON.stringify(r.data).slice(0, 200));
 r = await j("POST", "/api/rag/search", { question: "哪些建築和萬神殿有相似特徵？", lang: "zh" }, token);
-bal -= 1;
-check("rag similarity", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.credits === bal);
+check("rag similarity", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.credits === bal && r.data.cost === 0);
 r = await j("POST", "/api/rag/search", { question: "介紹佛光寺東大殿", lang: "zh" }, token);
-bal -= 1;
-check("rag case detail", r.status === 200 && r.data.success && r.data.answer.includes("佛光寺東大殿") && r.data.credits === bal);
+check("rag case detail", r.status === 200 && r.data.success && r.data.answer.includes("佛光寺東大殿") && r.data.credits === bal && r.data.cost === 0);
 r = await j("POST", "/api/rag/search", { question: "查詢建築部位：屋頂", lang: "zh" }, token);
-bal -= 1;
-check("rag part query", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.credits === bal);
+check("rag part query", r.status === 200 && r.data.success && r.data.cases.length > 0 && r.data.credits === bal && r.data.cost === 0);
 r = await j("POST", "/api/rag/search_chunks", { query: "穹頂 混凝土", top_k: 5 });
 check("rag chunks", r.status === 200 && r.data.results.length > 0 && r.data.total > 5);
 r = await j("GET", "/api/rag/cases/W007");
 check("rag case", r.status === 200 && r.data.case.project_name === "萬神殿");
 r = await j("GET", "/api/rag/health");
-check("rag health", r.status === 200 && r.data.cases === 67);
+check("rag health", r.status === 200 && r.data.cases >= 67);
 
 // courses / zhizhu (each Q&A costs course_ask = 1 credit)
 r = await j("GET", "/api/courses");
@@ -158,7 +153,7 @@ r = await j("POST", "/api/zhizhu/qa", { question: "介紹建築構造", lang: "z
 bal -= 1;
 check("zhizhu detail", r.status === 200 && r.data.answer.includes("建築構造") && r.data.credits === bal);
 r = await j("GET", "/api/legacy/credits/balance", null, token);
-check("balance tracks every deduction", r.status === 200 && r.data.credits === bal && bal === 200 - 6 - 5 - 5, JSON.stringify({ got: r.data.credits, want: bal }));
+check("balance tracks every deduction", r.status === 200 && r.data.credits === bal && bal === 200 - 6 - 0 - 5, JSON.stringify({ got: r.data.credits, want: bal }));
 
 // feedback + metrics
 r = await j("POST", "/api/feedback", { type: "功能建議", content: "希望增加更多台灣案例", contact: "", source: "landing" });

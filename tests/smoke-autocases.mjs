@@ -68,7 +68,7 @@ async function stopServer(srv) {
 console.log("Auto-case smoke test on", B, "data:", DATA_DIR);
 
 // 1. Pool integrity (no server needed).
-check("pool has 42 records", CASE_POOL.length === 42, String(CASE_POOL.length));
+check("pool has 100 records", CASE_POOL.length === 100, String(CASE_POOL.length));
 check("pool ids unique", new Set(CASE_POOL.map((r) => r.id)).size === CASE_POOL.length);
 const badPool = CASE_POOL.map((r) => [r.id, validateCase(r)]).filter(([, e]) => e);
 check("every pool record passes validateCase", badPool.length === 0, JSON.stringify(badPool));
@@ -98,12 +98,12 @@ try {
   // Status before any add.
   r = await j("GET", "/api/admin/cases/auto", null, ot);
   let st = r.data.status;
-  check("status: running, 42 remaining, 67 total", r.status === 200 && st.enabled && st.running && st.poolSize === 42 && st.remaining === 42 && st.addedCount === 0 && st.totalCases === 67, JSON.stringify(st).slice(0, 200));
+  check("status: running, 100 remaining, 67 total", r.status === 200 && st.enabled && st.running && st.poolSize === 100 && st.remaining === 100 && st.addedCount === 0 && st.totalCases === 67, JSON.stringify(st).slice(0, 200));
   check("status exposes nextRunAt", typeof st.nextRunAt === "string" && !Number.isNaN(Date.parse(st.nextRunAt)));
 
   // Owner-triggered batch of 2.
   r = await j("POST", "/api/admin/cases/auto", { count: 2 }, ot);
-  check("manual add 2 → A001, A002", r.status === 200 && r.data.added.length === 2 && r.data.added[0].id === "A001" && r.data.added[1].id === "A002" && r.data.status.totalCases === 69 && r.data.status.remaining === 40, JSON.stringify(r.data).slice(0, 240));
+  check("manual add 2 → A001, A002", r.status === 200 && r.data.added.length === 2 && r.data.added[0].id === "A001" && r.data.added[1].id === "A002" && r.data.status.totalCases === 69 && r.data.status.remaining === 98, JSON.stringify(r.data).slice(0, 240));
   check("added entries carry by=manual", r.data.added.every((x) => x.by === "manual" && x.titleEn));
 
   // New case visible everywhere.

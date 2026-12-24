@@ -131,7 +131,7 @@ s = await stream({ prompt: "", mode: "new", lang: "zh" }, 400);
 check("empty prompt 400", s.status === 400);
 s = await stream({ mode: "refine", instruction: "x", previous: null, lang: "zh" }, 400);
 check("missing context 400", s.status === 400);
-const noAuth = await fetch(B + "/api/legacy/planning/generate_stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: "x" }) });
+const noAuth = await fetch(B + "/api/legacy/planning/generate_stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: "design a modern library", mode: "new" }) });
 check("guest stream accepted 200 (no token)", noAuth.status === 200);
 await noAuth.text();
 

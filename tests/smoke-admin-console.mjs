@@ -593,7 +593,7 @@ try {
   r = await j("PATCH", "/api/admin/ai/settings", { clearApiKey: true }, owner);
   check("credits prep: NVIDIA key cleared so planning runs on the local engine", r.status === 200 && r.data.status && r.data.status.enabled === false, r.raw.slice(0, 160));
 
-  const DEFAULTS = { planning_new: 10, planning_refine: 8, planning_summarize: 6, planning_ask: 4, summarize: 2, history_ask: 1, course_ask: 1 };
+  const DEFAULTS = { planning_new: 10, planning_refine: 8, planning_summarize: 6, planning_ask: 4, summarize: 2, history_ask: 0, course_ask: 1 };
   r = await j("GET", "/api/legacy/credits/costs");
   check("credits: public costs endpoint returns defaults without auth", r.status === 200 && r.data.success === true && JSON.stringify(r.data.costs) === JSON.stringify(DEFAULTS) && r.data.labels && r.data.labels.planning_new, r.raw.slice(0, 220));
   check("credits: public costs endpoint exposes only costs + labels", Object.keys(r.data).sort().join(",") === "costs,labels,success", Object.keys(r.data).join(","));

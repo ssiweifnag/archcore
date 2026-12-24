@@ -308,39 +308,39 @@ try {
   check("credits: refused actions never change the balance", r.status === 200 && r.data.credits === 200, r.raw.slice(0, 140));
 
   r = await j("POST", "/api/admin/credits/reset", {}, owner);
-  check("credits: owner resets prices to defaults", r.status === 200 && r.data.costs.planning_new === 10 && r.data.costs.summarize === 2 && r.data.costs.history_ask === 1, r.raw.slice(0, 200));
+  check("credits: owner resets prices to defaults", r.status === 200 && r.data.costs.planning_new === 10 && r.data.costs.summarize === 2 && r.data.costs.history_ask === 0, r.raw.slice(0, 200));
 
   let bal = 200;
-  r = await j("POST", "/api/legacy/credits/consume", { action: "history_ask" }, tokA); bal -= 1;
-  check("credits: consume deducts history_ask (1) → 199", r.status === 200 && r.data.cost === 1 && r.data.credits === bal, r.raw.slice(0, 140));
+  r = await j("POST", "/api/legacy/credits/consume", { action: "history_ask" }, tokA);
+  check("credits: consume history_ask is free (0) → 200", r.status === 200 && r.data.cost === 0 && r.data.credits === bal, r.raw.slice(0, 140));
   r = await j("POST", "/api/legacy/summarize", { query: "混凝土 懸挑", lang: "zh" }, tokA); bal -= 2;
-  check("credits: summarize deducts 2 → 197", r.status === 200 && r.data.cost === 2 && r.data.credits === bal && r.data.summary.includes("案例"), JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
+  check("credits: summarize deducts 2 → 198", r.status === 200 && r.data.cost === 2 && r.data.credits === bal && r.data.summary.includes("案例"), JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
   r = await j("POST", "/api/zhizhu/qa", { question: "畢業需要多少學分？", lang: "zh" }, tokA); bal -= 1;
-  check("credits: course Q&A deducts 1 → 196", r.status === 200 && r.data.cost === 1 && r.data.credits === bal && r.data.answer, JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
-  r = await j("POST", "/api/rag/search", { question: "介紹佛光寺東大殿", lang: "zh" }, tokA); bal -= 1;
-  check("credits: history RAG search deducts 1 → 195", r.status === 200 && r.data.cost === 1 && r.data.credits === bal, JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
-  r = await j("POST", "/api/history/qa", { question: "介紹佛光寺東大殿", lang: "zh" }, tokA); bal -= 1;
-  check("credits: history Q&A deducts 1 → 194", r.status === 200 && r.data.cost === 1 && r.data.credits === bal, JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
+  check("credits: course Q&A deducts 1 → 197", r.status === 200 && r.data.cost === 1 && r.data.credits === bal && r.data.answer, JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
+  r = await j("POST", "/api/rag/search", { question: "介紹佛光寺東大殿", lang: "zh" }, tokA);
+  check("credits: history RAG search is free (0) → 197", r.status === 200 && r.data.cost === 0 && r.data.credits === bal, JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
+  r = await j("POST", "/api/history/qa", { question: "介紹佛光寺東大殿", lang: "zh" }, tokA);
+  check("credits: history Q&A is free (0) → 197", r.status === 200 && r.data.cost === 0 && r.data.credits === bal, JSON.stringify({ status: r.status, cost: r.data.cost, credits: r.data.credits }).slice(0, 160));
 
   ps = await streamPlanning(tokA, { prompt: "設計一個社區圖書館，強調自然採光", lang: "zh", mode: "new" }); bal -= 10;
   const pStart = ps.events.find((e) => e.event === "start") || {};
   const pDone = ps.events.at(-1) || {};
-  check("credits: planning new deducts 10 → 184 (start + done events report it)", ps.status === 200 && pDone.event === "done" && pDone.cost === 10 && pDone.credits === bal && pStart.cost === 10 && pStart.credits === bal, JSON.stringify({ status: ps.status, cost: pDone.cost, credits: pDone.credits, start: pStart.credits }));
+  check("credits: planning new deducts 10 → 187 (start + done events report it)", ps.status === 200 && pDone.event === "done" && pDone.cost === 10 && pDone.credits === bal && pStart.cost === 10 && pStart.credits === bal, JSON.stringify({ status: ps.status, cost: pDone.cost, credits: pDone.credits, start: pStart.credits }));
 
   r = await j("GET", "/api/legacy/credits/balance", null, tokA);
-  check("credits: balance endpoint matches the running total (184)", r.status === 200 && r.data.credits === bal && bal === 184, JSON.stringify(r.data).slice(0, 140));
+  check("credits: balance endpoint matches the running total (187)", r.status === 200 && r.data.credits === bal && bal === 187, JSON.stringify(r.data).slice(0, 140));
   r = await j("GET", "/api/legacy/auth/me", null, tokA);
   check("credits: me matches the running total", r.status === 200 && r.data.user.credits === bal, r.raw.slice(0, 140));
 
-  r = await j("POST", "/api/admin/credits/grants", { username: nameA, amount: 66, note: "top up" }, owner);
+  r = await j("POST", "/api/admin/credits/grants", { username: nameA, amount: 63, note: "top up" }, owner);
   const gidA = r.data.item && r.data.item.id;
-  check("grants: owner grant tops up the real balance (184 → 250)", r.status === 200 && r.data.item.amount === 66 && r.data.item.balanceAfter === 250 && r.data.balance === 250, r.raw.slice(0, 220));
+  check("grants: owner grant tops up the real balance (187 → 250)", r.status === 200 && r.data.item.amount === 63 && r.data.item.balanceAfter === 250 && r.data.balance === 250, r.raw.slice(0, 220));
   r = await j("GET", "/api/legacy/auth/me", null, tokA);
   check("grants: user sees the topped-up balance immediately", r.status === 200 && r.data.user.credits === 250, r.raw.slice(0, 140));
   r = await j("DELETE", `/api/admin/credits/grants/${gidA}`, null, owner);
-  check("grants: deleting the grant reverses the balance (250 → 184)", r.status === 200 && r.data.balance === 184 && r.data.total === 0 && r.data.totalAmount === 0, r.raw.slice(0, 200));
+  check("grants: deleting the grant reverses the balance (250 → 187)", r.status === 200 && r.data.balance === 187 && r.data.total === 0 && r.data.totalAmount === 0, r.raw.slice(0, 200));
   r = await j("GET", "/api/legacy/credits/balance", null, tokA);
-  check("grants: user balance back to 184 after the reversal", r.status === 200 && r.data.credits === 184, r.raw.slice(0, 140));
+  check("grants: user balance back to 187 after the reversal", r.status === 200 && r.data.credits === 187, r.raw.slice(0, 140));
 
   const userB = await registerUser("clamp");
   const tokB = userB.token;
