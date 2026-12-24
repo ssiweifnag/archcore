@@ -116,7 +116,7 @@ function renderHome(mount) {
       h("h1", null, t("av.h1")),
       h("p", null, state.user && getLang() === "en"
         ? `${t("av.hello")}, ${state.user.username}. ${t("av.lead")}`
-        : `${t("av.hello")}，${state.user ? state.user.username : ""}。${t("av.lead")}`),
+        : `${t("av.hello")}${state.user ? `，${state.user.username}` : ""}。${t("av.lead")}`),
       h("div", { class: "av-flow" },
         h("span", { class: "av-flow-title" }, t("av.flow.t")),
         h("ol", null, ["s1", "s2", "s3", "s4"].map((s, i) => h("li", null, h("b", null, String(i + 1).padStart(2, "0")), " ", t(`av.flow.${s}`))))

@@ -22,8 +22,8 @@ export function isOwner() { return Boolean(state.user && state.user.role === "ow
 
 export async function refreshMe() {
   if (!getToken()) {
-    state.user = null;
-    state.credits = 0;
+    state.user = { id: "guest", username: "guest", role: "guest" };
+    state.credits = 100;
     state.ready = true;
     emit();
     return;
@@ -34,8 +34,8 @@ export async function refreshMe() {
     state.credits = d.user.credits;
   } catch {
     setToken("");
-    state.user = null;
-    state.credits = 0;
+    state.user = { id: "guest", username: "guest", role: "guest" };
+    state.credits = 100;
   }
   state.ready = true;
   emit();
@@ -51,8 +51,8 @@ export function setSession(token, user) {
 
 export function clearSession() {
   setToken("");
-  state.user = null;
-  state.credits = 0;
+  state.user = { id: "guest", username: "guest", role: "guest" };
+  state.credits = 100;
   emit();
 }
 

@@ -131,7 +131,7 @@ addDict({
     "landing.av.cta": "進入繪真見築",
     "landing.cap.kicker": "HOW IT WORKS",
     "landing.cap.title": "平台能力",
-    "landing.cap.lead": "零外部依賴的本地推論：所有檢索、圖譜與策劃文件皆由伺服器上的可解釋模型即時計算。",
+    "landing.cap.lead": "本地優先推論：所有檢索、圖譜與策劃文件皆由伺服器上的可解釋模型即時計算；亦可啟用 NVIDIA 生成式模型（meta/llama-3.3-70b-instruct），生成時顯示實際引擎。",
     "landing.cap1.t": "多模態檢索",
     "landing.cap1.d": "文字查詢、15 維手繪草圖特徵、上傳圖像特徵，可依權重混合，並以類型、材料、年代與排除詞精修。",
     "landing.cap1.tag": "ArchVista",

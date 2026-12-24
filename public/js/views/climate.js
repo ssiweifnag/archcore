@@ -19,11 +19,7 @@ addDict({
     "cl.monthly": "各月雨量 mm", "cl.harvest": "年收集量", "cl.demand": "年需求量", "cl.cover": "雨水供應比例", "cl.over": "年溢流量",
     "cl.month": "{n} 月", "cl.barLabel": "各月收集量與需求量長條圖", "cl.supply": "收集", "cl.need": "需求",
     "cl.note": "雨量為中央氣象署 1991–2020 年月平均值，可逐月修改。按月結算並假設當月雨水可當月使用，結果應視為上限，不能取代逐日模擬。太陽位置採 NOAA 公式，未計入周邊遮蔽。",
-    "cl.invalid": "請輸入範圍內的數值", "cl.open": "基地氣候工具",
-    "cl.paste": "貼上座標（緯度, 經度）", "cl.badPaste": "格式錯誤，請輸入「緯度, 經度」（如 24.123, 120.456）",
-    "cl.gmaps": "Google Maps 嵌入", "cl.map": "地圖", "cl.weather": "7 天天氣預報", "cl.wFail": "天氣載入失敗",
-    "cl.pop": "附近人口", "cl.wNote": "資料來源：Open-Meteo（免費、無 API 金鑰）",
-    "cl.w0": "今日", "cl.w1": "明天", "cl.w2": "後天", "cl.w3": "3 天後", "cl.w4": "4 天後", "cl.w5": "5 天後", "cl.w6": "6 天後"
+    "cl.invalid": "請輸入範圍內的數值", "cl.open": "基地氣候工具"
   },
   en: {
     "cl.kicker": "SITE CLIMATE", "cl.h1": "Site climate tools", "cl.lead": "Enter a site and roof to estimate the sun path, shading depth and rainwater yield. No sign-in, no credits.",
@@ -36,11 +32,7 @@ addDict({
     "cl.monthly": "Monthly rainfall mm", "cl.harvest": "Annual harvest", "cl.demand": "Annual demand", "cl.cover": "Demand met by rain", "cl.over": "Annual overflow",
     "cl.month": "M{n}", "cl.barLabel": "Monthly harvest and demand bar chart", "cl.supply": "Harvest", "cl.need": "Demand",
     "cl.note": "Rainfall is the Central Weather Administration 1991–2020 monthly normal and can be edited. The balance is monthly and lets rain be used in the month it falls, so read it as an upper bound, not a daily simulation. Sun positions use the NOAA equations and ignore surrounding obstructions.",
-    "cl.invalid": "Enter values within range", "cl.open": "Site climate tools",
-    "cl.paste": "Paste coordinates (lat, lng)", "cl.badPaste": "Invalid format — use “lat, lng” (e.g. 24.123, 120.456)",
-    "cl.gmaps": "Google Maps embed", "cl.map": "Map", "cl.weather": "7-day weather", "cl.wFail": "Weather load failed",
-    "cl.pop": "Nearby population", "cl.wNote": "Source: Open-Meteo (free, no API key)",
-    "cl.w0": "Today", "cl.w1": "Tomorrow", "cl.w2": "Day after tomorrow", "cl.w3": "In 3 days", "cl.w4": "In 4 days", "cl.w5": "In 5 days", "cl.w6": "In 6 days"
+    "cl.invalid": "Enter values within range", "cl.open": "Site climate tools"
   }
 });
 
