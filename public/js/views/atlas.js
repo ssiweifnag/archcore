@@ -42,6 +42,11 @@ addDict({
     "at.f.mat": "材料",
     "at.f.feat": "特徵",
     "at.f.part": "建築部位",
+    "at.f.space": "空間類型",
+    "at.f.finishes": "表面材質",
+    "at.f.source": "資料來源",
+    "at.f.license": "授權",
+    "at.f.verified": "資料查核",
     "at.f.rec": "學習層級",
     "at.f.desc": "簡介",
     "at.btn.compareAdd": "加入比較",
@@ -101,6 +106,11 @@ addDict({
     "at.f.mat": "Materials",
     "at.f.feat": "Features",
     "at.f.part": "Parts",
+    "at.f.space": "Space type",
+    "at.f.finishes": "Finishes",
+    "at.f.source": "Source",
+    "at.f.license": "License",
+    "at.f.verified": "Verified",
     "at.f.rec": "Learning level",
     "at.f.desc": "Description",
     "at.btn.compareAdd": "Add to compare",
@@ -516,6 +526,21 @@ function renderAtlas(mount) {
         return im;
       }));
       const recText = en ? c.recEn : c.rec;
+      const factRows = [
+        kvRow(t("at.f.place"), `${c.country} · ${c.place}${parens(`${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}`)}`),
+        kvRow(t("at.f.arch"), c.architect),
+        kvRow(t("at.f.period"), `${en ? c.periodEn : c.period} · ${recText}`),
+        kvRow(t("at.f.mat"), chips(c.materials, c.materialsEn)),
+        kvRow(t("at.f.feat"), chips(c.features, c.featuresEn)),
+        kvRow(t("at.f.part"), (c.parts || []).join(en ? ", " : "、"))
+      ];
+      // DATA-01 provenance rows: space type appears for the interior chapter,
+      // finishes when declared; source & license always; verification opt-in.
+      if (c.chapterId === "ch15" && c.spaceType) factRows.push(kvRow(t("at.f.space"), en ? c.spaceTypeEn : c.spaceType));
+      if ((c.finishes || []).length) factRows.push(kvRow(t("at.f.finishes"), chips(c.finishes, c.finishesEn)));
+      if (c.source) factRows.push(kvRow(t("at.f.source"), en ? c.sourceEn || c.source : c.source));
+      if (c.license) factRows.push(kvRow(t("at.f.license"), c.license));
+      if (c.verifiedBy) factRows.push(kvRow(t("at.f.verified"), `${c.verifiedBy}${c.verifiedAt ? ` · ${c.verifiedAt}` : ""}`));
       detailEl.replaceChildren(
         h("div", { class: "card-head" },
           h("h2", { class: "panel-title" }, t("at.detail.title")),
@@ -536,14 +561,7 @@ function renderAtlas(mount) {
               h("span", { class: "badge badge-ok" }, en ? c.scaleEn : c.scale),
               h("span", { class: "badge badge-dark" }, h("i", { class: "dot", style: `background:${colorOf(c)}` }), " ", en ? c.chapter : c.chapter)),
             h("p", { class: "atlas-detail-desc" }, en ? c.descEn : c.desc),
-            h("div", { class: "kv" },
-              kvRow(t("at.f.place"), `${c.country} · ${c.place}${parens(`${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}`)}`),
-              kvRow(t("at.f.arch"), c.architect),
-              kvRow(t("at.f.period"), `${en ? c.periodEn : c.period} · ${recText}`),
-              kvRow(t("at.f.mat"), chips(c.materials, c.materialsEn)),
-              kvRow(t("at.f.feat"), chips(c.features, c.featuresEn)),
-              kvRow(t("at.f.part"), (c.parts || []).join(en ? ", " : "、"))
-            )
+            h("div", { class: "kv" }, factRows)
           )
         )
       );

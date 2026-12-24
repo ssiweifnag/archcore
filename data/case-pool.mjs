@@ -4,7 +4,9 @@
 // procedural illustrations work exactly like the base collection.
 // Extra fields countryEn / placeEn / archEn provide English labels for new places.
 // Fields: id, name, en, type, scale, chapter, period, year, y0, y1 (BCE negative),
-//         country, place, lat, lon, arch, mat[], feat[], part[], desc, descEn, rec.
+//         country, place, lat, lon, arch, mat[], feat[], part[], desc, descEn, rec;
+//         DATA-01 optional: space_type, finishes[], colors[], source, license, verified_by, verified_at
+//         (defaults filled by withProvenanceDefaults at ingest — see lib/library.mjs).
 
 export const CASE_POOL = [
 

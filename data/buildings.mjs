@@ -1,7 +1,9 @@
 // Original demonstration dataset: world & Chinese architecture survey.
 // Every record is authored for this project (zh-Hant + en).
 // Fields: id, name, en, type, scale, chapter, period, year, y0, y1 (numbers, BCE negative),
-//         country, place, lat, lon, arch, mat[], feat[], part[], desc, descEn, rec (認知要求)
+//         country, place, lat, lon, arch, mat[], feat[], part[], desc, descEn, rec (認知要求);
+//         DATA-01 optional: space_type, finishes[], colors[], source, license, verified_by, verified_at
+//         (defaults applied at load when absent — see lib/library.mjs buildItem).
 
 export const BUILDINGS = [
   // ───────────────────────── 史前建築 ─────────────────────────

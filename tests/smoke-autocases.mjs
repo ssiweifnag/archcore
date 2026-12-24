@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CASE_POOL } from "../data/case-pool.mjs";
-import { validateCase } from "../lib/library.mjs";
+import { validateCase, withProvenanceDefaults } from "../lib/library.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.ARCHCORE_TEST_PORT || 4187);
@@ -70,8 +70,8 @@ console.log("Auto-case smoke test on", B, "data:", DATA_DIR);
 // 1. Pool integrity (no server needed).
 check("pool has 121 records", CASE_POOL.length === 121, String(CASE_POOL.length));
 check("pool ids unique", new Set(CASE_POOL.map((r) => r.id)).size === CASE_POOL.length);
-const badPool = CASE_POOL.map((r) => [r.id, validateCase(r)]).filter(([, e]) => e);
-check("every pool record passes validateCase", badPool.length === 0, JSON.stringify(badPool));
+const badPool = CASE_POOL.map((r) => [r.id, validateCase(withProvenanceDefaults(r))]).filter(([, e]) => e);
+check("every pool record passes validateCase after DATA-01 provenance defaults", badPool.length === 0, JSON.stringify(badPool));
 
 let srv = startServer({ ARCHCORE_AUTO_CASES: "on", ARCHCORE_AUTO_CASE_INTERVAL_MIN: "0.05" });
 let countBeforeRestart = 0;

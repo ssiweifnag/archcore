@@ -82,3 +82,28 @@ export const PART_EN = {
   "斗拱": "Bracket set", "基礎": "Foundation",
   "天花": "Ceiling", "地板": "Floor", "家具": "Furniture", "櫃體": "Cabinet", "燈具": "Luminaire", "隔間": "Partition"
 };
+
+// DATA-01: interior space classification. Interior-chapter records must declare
+// one; other records may, and buildItem derives a default from the building type.
+export const SPACE_TYPE_EN = {
+  "住宅空間": "Residential space", "商業空間": "Commercial space", "辦公空間": "Office space", "展示空間": "Exhibition space",
+  "公共空間": "Public space", "宗教空間": "Sacral space", "紀念空間": "Memorial space", "墓葬空間": "Funerary space",
+  "教育空間": "Educational space", "文化空間": "Cultural space", "宮殿空間": "Palatial space", "聚落空間": "Settlement space",
+  "運動空間": "Sports space", "禮制空間": "Ritual space", "防禦空間": "Defensive space", "交通空間": "Transport space",
+  "基礎設施空間": "Infrastructure space", "園林空間": "Garden space"
+};
+
+// DATA-01: surface finishes (interior lining/flooring treatments, distinct from structural materials).
+export const FINISH_EN = {
+  "木地板": "Timber flooring", "石材地面": "Stone flooring", "磨石子地面": "Terrazzo flooring", "水泥粉光": "Troweled cement",
+  "清水混凝土": "Board-formed concrete", "塗料牆面": "Painted wall", "灰泥粉刷": "Plaster finish", "磁磚貼面": "Tile cladding",
+  "石材貼面": "Stone cladding", "木作包覆": "Timber lining", "金屬包覆": "Metal cladding", "織品軟裝": "Textile soft furnishing",
+  "皮革包覆": "Leather upholstery", "玻璃隔間": "Glass partition", "石膏板天花": "Gypsum ceiling", "木格柵屏風": "Timber screen"
+};
+
+// DATA-01: licence allowlist + editorial defaults for records that declare none
+// (built-in and curated-pool cases). DEFAULT_* are policy placeholders pending
+// the content-owner decision (roadmap Q1) — change them here only.
+export const LICENSES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0", "All rights reserved"];
+export const DEFAULT_LICENSE = "CC-BY-4.0";
+export const DEFAULT_SOURCE = "ArchCore 編輯資料庫";
