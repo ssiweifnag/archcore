@@ -95,6 +95,21 @@ const intRooms = ((fpIntData.schedule || {}).floors || []).flatMap((f) => f.room
 check("floorplan: interior schedule names rooms with areas (客廳 …)", fpInt.status === 200 && intRooms.length === 7 && intRooms.some((r) => r.name === "客廳") && intRooms.every((r) => r.area > 0), JSON.stringify(intRooms.map((r) => r.name)));
 const previous = { prompt: done1.prompt, keywords: done1.keywords, cases: done1.cases, document: doc };
 
+// INT-07: interior briefs route to indoor programmes (correct figures,
+// cases and section wording), without disturbing the building flow above.
+const intS = await stream({ prompt: "我想設計一個 90 平方公尺的住宅室內，包含客廳、主臥室與餐廚，重視自然採光", lang: "zh", mode: "new" });
+bal -= 10; // the interior "new" brief above also costs 10 credits
+const intDoc = intS.events.find((e) => e.event === "document")?.markdown || "";
+const intDraws = (intS.events.find((e) => e.event === "drawings")?.figures) || [];
+const intDone = intS.events.at(-1);
+check("interior: 6 sections with indoor wording", ["# 1. 設計要點分析", "# 2. 關鍵詞", "# 3. 參考案例連結", "# 4. 相關案例詳情", "# 5. 項目企劃", "# 6. 案例圖片集"].every((h) => intDoc.includes(h)) && intDoc.includes("住宅室內") && intDoc.includes("空間條件") && !intDoc.includes("場地條件"));
+check("interior: cases retrieved (indoor ones rank first once ingested)", (intDone.cases || []).length >= 3 && (!intDone.cases.some((c) => c.project_id.startsWith("A1")) || intDone.cases[0].project_id.startsWith("A1")), JSON.stringify((intDone.cases || []).map((c) => c.project_id)));
+check("interior: plan3d figure uses the interior programme", intDraws.length === 6 && intDraws[5].type === "plan3d" && intDraws[5].url.includes("prog=residential-unit") && intDraws[5].url.includes("site=corner"), intDraws[5] && intDraws[5].url);
+check("interior: no building types in figure URLs", intDraws.every((f) => !f.url.includes("prog=school") && !f.url.includes("prog=housing") && !f.url.includes("prog=generic")), JSON.stringify(intDraws.map((f) => f.url)));
+const fpIntDoc = await fetch(B + "/api/legacy/planning/floorplan.json?prog=residential-unit&site=corner&seed=5&lang=zh");
+const fpIntDocData = await fpIntDoc.json().catch(() => ({}));
+check("interior: floorplan still serves the room schedule", fpIntDoc.status === 200 && ((fpIntDocData.schedule || {}).floors || []).length === 1, JSON.stringify({ s: fpIntDoc.status }));
+
 // 2) ask
 s = await stream({ mode: "ask", instruction: "如何進一步提升節能效果？", previous, lang: "zh" });
 const reply = s.events.find((e) => e.event === "reply")?.markdown || "";
