@@ -24,6 +24,12 @@
 .kv>.kv-row{grid-column:1 / -1;}
 .kv-k{color:var(--text-500);font-size:.8rem;min-width:78px;flex:0 0 auto;padding-top:1px;}
 .kv-v{flex:1;min-width:0;color:var(--text-900);}
+/* INT-04 color board swatches (atlas detail) */
+.swatch-row{display:flex;flex-wrap:wrap;gap:8px;}
+.swatch{display:inline-flex;flex-direction:column;gap:4px;align-items:center;padding:4px;background:var(--paper-50);border:1px solid var(--line);border-radius:4px;cursor:pointer;font:inherit;}
+.swatch:hover{border-color:var(--gold-600);}
+.swatch-fill{display:block;width:34px;height:26px;border-radius:3px;border:1px solid rgba(11,31,54,.18);}
+.swatch-hex{font-size:.68rem;color:var(--text-700);letter-spacing:.02em;}
 /* nested card headers inside padded cards */
 .card-pad>.card-head{padding:0 0 12px;margin-bottom:14px;background:transparent;}
 .card-pad>.card-head .panel-title{margin:0;}

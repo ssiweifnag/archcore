@@ -1,7 +1,7 @@
 // 全球建築圖譜 (/atlas): timeline × flat map × 3D globe, chapter guide, case detail and compare bench.
 
 import { addDict, t, pick, getLang, errText, colon, parens } from "../i18n.js";
-import { h, svgIcon, ICONS, lightbox, toast, openModal, loadingRow, errorBox, fmtNum } from "../ui.js";
+import { h, svgIcon, ICONS, lightbox, toast, copyText, openModal, loadingRow, errorBox, fmtNum } from "../ui.js";
 import { get } from "../api.js";
 import { createWorldMap } from "../components/worldmap.js";
 import { route, navigate } from "../router.js";
@@ -44,6 +44,10 @@ addDict({
     "at.f.part": "建築部位",
     "at.f.space": "空間類型",
     "at.f.finishes": "表面材質",
+    "at.f.palette": "色彩板",
+    "at.palette.editorial": "編輯代表色",
+    "at.palette.procedural": "由圖像調色衍生",
+    "at.palette.copy": "複製 {x}",
     "at.f.source": "資料來源",
     "at.f.license": "授權",
     "at.f.verified": "資料查核",
@@ -108,6 +112,10 @@ addDict({
     "at.f.part": "Parts",
     "at.f.space": "Space type",
     "at.f.finishes": "Finishes",
+    "at.f.palette": "Color palette",
+    "at.palette.editorial": "Editorial palette",
+    "at.palette.procedural": "Derived from the illustration palette",
+    "at.palette.copy": "Copy {x}",
     "at.f.source": "Source",
     "at.f.license": "License",
     "at.f.verified": "Verified",
@@ -484,6 +492,26 @@ function renderAtlas(mount) {
       return h("div", { class: "row gap-sm" }, (list || []).map((x) => h("span", { class: "chip" }, x)));
     }
 
+    // INT-04 color board: swatches in the case's effective palette order.
+    // Clicking a swatch copies its HEX; the caption states the palette origin.
+    function paletteBoard(c) {
+      const board = (c.colors || []).map((hex) => {
+        const sw = h("button", {
+          type: "button", class: "swatch", title: t("at.palette.copy", { x: hex }),
+          "aria-label": t("at.palette.copy", { x: hex }),
+          onClick: async () => {
+            const ok = await copyText(hex);
+            toast(ok ? `${hex} ${t("common.copied")}` : t("common.copyFail"), ok ? "ok" : "err");
+          }
+        }, h("span", { class: "swatch-fill", style: `background:${hex}` }), h("span", { class: "swatch-hex mono" }, hex));
+        return sw;
+      });
+      const origin = c.colorsSource === "editorial" ? t("at.palette.editorial") : t("at.palette.procedural");
+      return h("div", null,
+        h("div", { class: "swatch-row" }, board),
+        h("div", { class: "tiny muted mt-1" }, origin));
+    }
+
     function askLink(c) {
       const q = t("at.btn.ask.q").replace("{x}", en ? c.en : c.name);
       return h("a", { class: "btn btn-sm btn-soft", href: "#/history?q=" + encodeURIComponent(q) }, svgIcon(ICONS.chat, 14), " ", t("at.btn.ask"));
@@ -538,6 +566,7 @@ function renderAtlas(mount) {
       // finishes when declared; source & license always; verification opt-in.
       if (c.chapterId === "ch15" && c.spaceType) factRows.push(kvRow(t("at.f.space"), en ? c.spaceTypeEn : c.spaceType));
       if ((c.finishes || []).length) factRows.push(kvRow(t("at.f.finishes"), chips(c.finishes, c.finishesEn)));
+      if ((c.colors || []).length) factRows.push(kvRow(t("at.f.palette"), paletteBoard(c)));
       if (c.source) factRows.push(kvRow(t("at.f.source"), en ? c.sourceEn || c.source : c.source));
       if (c.license) factRows.push(kvRow(t("at.f.license"), c.license));
       if (c.verifiedBy) factRows.push(kvRow(t("at.f.verified"), `${c.verifiedBy}${c.verifiedAt ? ` · ${c.verifiedAt}` : ""}`));
