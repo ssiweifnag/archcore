@@ -16,6 +16,8 @@
     "test:observability": "node tests/smoke-observability.mjs",
     "test:i18n": "node tests/smoke-i18n.mjs",
     "test:credits-mcp": "node tests/smoke-credits-mcp.mjs",
+    "qa": "node scripts/qa-gate.mjs",
+    "qa:static": "node scripts/qa-gate.mjs --static",
     "perf:budget": "node scripts/perf-budget.mjs",
     "perf:lighthouse": "npx --yes @lhci/cli@0.17.0 autorun --config=./lighthouserc.json"
   },

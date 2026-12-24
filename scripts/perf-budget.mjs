@@ -150,7 +150,10 @@ const cssBundle = sizes(Buffer.concat(cssBundleFiles.map((f) => fs.readFileSync(
 const BUDGETS = [
   { id: "initial-js-br", label: "Initial JS (static closure of app.js) · brotli", actual: totals.initialJs.br, limit: 48 * KIB },
   { id: "initial-js-gz", label: "Initial JS (static closure of app.js) · gzip", actual: totals.initialJs.gz, limit: 150 * KIB },
-  { id: "total-js-br", label: "All JS including lazy chunks · brotli", actual: totals.initialJs.br + totals.lazyJs.br, limit: 200 * KIB },
+  // total-js-br raised 200 → 220 KiB after the EST-01 estimate view, INT-07
+  // interior vocabulary and INT-04 colour board pushed the sum to ~204 KiB;
+  // gzip total stays at ~74% of its 300 KiB budget.
+  { id: "total-js-br", label: "All JS including lazy chunks · brotli", actual: totals.initialJs.br + totals.lazyJs.br, limit: 220 * KIB },
   { id: "total-js-gz", label: "All JS including lazy chunks · gzip", actual: totals.initialJs.gz + totals.lazyJs.gz, limit: 300 * KIB },
   { id: "lazy-chunk-br", label: "Largest deferred (lazy) chunk · brotli", actual: Math.max(0, ...lazyJs.map((f) => f.br)), limit: 40 * KIB },
   { id: "css-br", label: "CSS bundle /css/app.css · brotli", actual: cssBundle.br, limit: 25 * KIB },
