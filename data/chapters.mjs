@@ -14,14 +14,16 @@ export const CHAPTERS = [
   { id: "ch11", name: "當代建築", en: "Contemporary Architecture", span: "1960年代–至今", spanEn: "1960s–present", summary: "高技、解構、數位設計與永續議題並陳，建築進入多元論述時代。", summaryEn: "High-Tech, Deconstructivism, digital design and sustainability coexist in an age of plural discourse." },
   { id: "ch12", name: "中國古代建築", en: "Pre-modern Chinese Architecture", span: "約前16世紀–1911年", spanEn: "c. 1600 BCE–1911", summary: "木構架、斗拱、院落與風水擇地，形成延續數千年的官式與民間營造體系。", summaryEn: "Timber frames, bracket sets, courtyards and siting geomancy formed an official and vernacular building system lasting millennia." },
   { id: "ch13", name: "中國近現代建築", en: "Modern Chinese Architecture", span: "1840年代–1970年代", spanEn: "1840s–1970s", summary: "在西式折衷主義、民族形式與現代主義之間探索中國建築的近代轉型。", summaryEn: "Between Western eclecticism, national style and Modernism, Chinese architecture negotiated its modern transformation." },
-  { id: "ch14", name: "中國當代建築", en: "Contemporary Chinese Architecture", span: "1980年代–至今", spanEn: "1980s–present", summary: "全球化與在地性交鋒，地標超高層、文化建築與鄉建實踐百花齊放。", summaryEn: "Globalisation meets locality in landmark towers, cultural buildings and rural regeneration." }
+  { id: "ch14", name: "中國當代建築", en: "Contemporary Chinese Architecture", span: "1980年代–至今", spanEn: "1980s–present", summary: "全球化與在地性交鋒，地標超高層、文化建築與鄉建實踐百花齊放。", summaryEn: "Globalisation meets locality in landmark towers, cultural buildings and rural regeneration." },
+  { id: "ch15", name: "室內設計", en: "Interior Design", span: "20世紀初–至今", spanEn: "early 20th century–present", summary: "室內設計自建築分工中獨立，以光線、材質、色彩與人體尺度組織生活空間，回應健康、舒適與永續的室內環境。", summaryEn: "Interior design emerged as a profession of its own, organising daily life through light, material, colour and human scale in pursuit of healthy, comfortable and sustainable interiors." }
 ];
 
 export const TYPE_EN = {
   "宗教建築": "Religious", "紀念性建築": "Memorial", "墓葬建築": "Funerary", "公共建築": "Public",
   "基礎設施": "Infrastructure", "宮殿建築": "Palace", "城市與聚落": "City & Settlement", "展覽建築": "Exhibition",
   "居住建築": "Residential", "教育建築": "Educational", "文化建築": "Cultural", "辦公建築": "Office",
-  "體育建築": "Sports", "禮制建築": "Ritual", "防禦建築": "Defensive", "交通建築": "Transport", "園林建築": "Garden"
+  "體育建築": "Sports", "禮制建築": "Ritual", "防禦建築": "Defensive", "交通建築": "Transport", "園林建築": "Garden",
+  "住宅室內": "Residential interior", "商業室內": "Commercial interior", "辦公室內": "Office interior", "展示室內": "Exhibition interior"
 };
 
 export const PERIOD_EN = {
@@ -37,7 +39,8 @@ export const REC_EN = { "記憶": "Remember", "理解": "Understand", "應用": 
 export const MATERIAL_EN = {
   "石材": "Stone", "木材": "Timber", "磚": "Brick", "夯土": "Rammed earth", "混凝土": "Concrete",
   "鋼筋混凝土": "Reinforced concrete", "鋼": "Steel", "玻璃": "Glass", "大理石": "Marble", "花崗岩": "Granite",
-  "琉璃瓦": "Glazed tile", "瓦": "Clay tile", "灰泥": "Stucco", "鋁": "Aluminium", "鈦金屬": "Titanium", "膜材": "Membrane"
+  "琉璃瓦": "Glazed tile", "瓦": "Clay tile", "灰泥": "Stucco", "鋁": "Aluminium", "鈦金屬": "Titanium", "膜材": "Membrane",
+  "塗料": "Paint", "磁磚": "Tile", "水磨石": "Terrazzo", "黃銅": "Brass", "織品": "Textile", "皮革": "Leather"
 };
 
 export const FEATURE_EN = {
@@ -67,11 +70,15 @@ export const FEATURE_EN = {
   "新古典": "Neoclassical", "折衷主義": "Eclecticism", "城牆": "City wall", "敵樓": "Watchtower", "敞肩拱": "Open-spandrel arch",
   "單孔拱橋": "Single-arch bridge", "水系": "Water network", "金頂": "Gilded roof", "長廊": "Covered corridor", "三重簷": "Triple eaves",
   "噴泉": "Fountain", "園林": "Garden", "鏡廳": "Hall of Mirrors", "鏤空": "Openwork", "樓梯": "Stair",
-  "三角桁架": "Triangular truss"
+  "三角桁架": "Triangular truss",
+  "色彩計畫": "Colour scheme", "開放式平面": "Open plan", "材質對比": "Material contrast", "訂製家具": "Bespoke furniture",
+  "燈帶": "Linear lighting", "重點照明": "Accent lighting", "間接照明": "Indirect lighting", "軟裝陳設": "Soft furnishing",
+  "彈性隔間": "Flexible partition"
 };
 
 export const PART_EN = {
   "屋頂": "Roof", "柱": "Column", "牆": "Wall", "拱": "Arch", "穹頂": "Dome", "台基": "Platform", "門": "Door",
   "窗": "Window", "樓梯": "Stair", "塔身": "Tower shaft", "中庭": "Courtyard", "立面": "Facade", "欄杆": "Balustrade",
-  "斗拱": "Bracket set", "基礎": "Foundation"
+  "斗拱": "Bracket set", "基礎": "Foundation",
+  "天花": "Ceiling", "地板": "Floor", "家具": "Furniture", "櫃體": "Cabinet", "燈具": "Luminaire", "隔間": "Partition"
 };

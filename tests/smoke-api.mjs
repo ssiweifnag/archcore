@@ -111,7 +111,7 @@ check("history graph", r.status === 200 && r.data.nodes.length > 100 && r.data.e
 r = await j("GET", "/api/history/cases");
 check("history cases", r.status === 200 && r.data.cases.length >= 67 && r.data.suggested.zh.length >= 6 && r.data.suggested.en.length >= 5);
 r = await j("GET", "/api/atlas/cases");
-check("atlas payload", r.status === 200 && r.data.cases.length >= 67 && r.data.chapters.length === 14 && r.data.legend.typeEn);
+check("atlas payload", r.status === 200 && r.data.cases.length >= 67 && r.data.chapters.length === 15 && r.data.legend.typeEn);
 r = await j("GET", "/api/atlas/cases/W006");
 check("atlas case", r.status === 200 && r.data.case.name === "帕德嫩神廟");
 

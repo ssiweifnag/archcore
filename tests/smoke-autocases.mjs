@@ -68,7 +68,7 @@ async function stopServer(srv) {
 console.log("Auto-case smoke test on", B, "data:", DATA_DIR);
 
 // 1. Pool integrity (no server needed).
-check("pool has 100 records", CASE_POOL.length === 100, String(CASE_POOL.length));
+check("pool has 121 records", CASE_POOL.length === 121, String(CASE_POOL.length));
 check("pool ids unique", new Set(CASE_POOL.map((r) => r.id)).size === CASE_POOL.length);
 const badPool = CASE_POOL.map((r) => [r.id, validateCase(r)]).filter(([, e]) => e);
 check("every pool record passes validateCase", badPool.length === 0, JSON.stringify(badPool));
@@ -98,12 +98,12 @@ try {
   // Status before any add.
   r = await j("GET", "/api/admin/cases/auto", null, ot);
   let st = r.data.status;
-  check("status: running, 100 remaining, 67 total", r.status === 200 && st.enabled && st.running && st.poolSize === 100 && st.remaining === 100 && st.addedCount === 0 && st.totalCases === 67, JSON.stringify(st).slice(0, 200));
+  check("status: running, 121 remaining, 67 total", r.status === 200 && st.enabled && st.running && st.poolSize === 121 && st.remaining === 121 && st.addedCount === 0 && st.totalCases === 67, JSON.stringify(st).slice(0, 200));
   check("status exposes nextRunAt", typeof st.nextRunAt === "string" && !Number.isNaN(Date.parse(st.nextRunAt)));
 
   // Owner-triggered batch of 2.
   r = await j("POST", "/api/admin/cases/auto", { count: 2 }, ot);
-  check("manual add 2 → A001, A002", r.status === 200 && r.data.added.length === 2 && r.data.added[0].id === "A001" && r.data.added[1].id === "A002" && r.data.status.totalCases === 69 && r.data.status.remaining === 98, JSON.stringify(r.data).slice(0, 240));
+  check("manual add 2 → A101, A102", r.status === 200 && r.data.added.length === 2 && r.data.added[0].id === "A101" && r.data.added[1].id === "A102" && r.data.status.totalCases === 69 && r.data.status.remaining === 119, JSON.stringify(r.data).slice(0, 240));
   check("added entries carry by=manual", r.data.added.every((x) => x.by === "manual" && x.titleEn));
 
   // New case visible everywhere.
@@ -111,23 +111,23 @@ try {
   check("stats reflect 69 cases", r.data.cases === 69 && r.data.images === 207 && r.data.hist_buildings === 69 && r.data.atlas_buildings === 69, JSON.stringify(r.data).slice(0, 160));
   check("graph rebuilt with new case node", r.data.graph_nodes > baseNodes);
   r = await j("GET", "/api/history/graph");
-  check("history graph contains case:A001", r.data.nodes.some((n) => n.id === "case:A001"));
+  check("history graph contains case:A101", r.data.nodes.some((n) => n.id === "case:A101"));
   r = await j("GET", "/api/atlas/cases");
-  check("atlas lists 69 cases incl. A001", r.data.cases.length === 69 && r.data.cases.some((c) => c.id === "A001" && c.place === "倫敦"));
-  r = await j("GET", "/api/legacy/cases/A001");
-  check("case detail localised (country_en/architect_en)", r.data.case.country_en === "United Kingdom" && r.data.case.architect_en === "Royal masons" && r.data.case.location_en === "London, United Kingdom", JSON.stringify({ c: r.data.case.country_en, a: r.data.case.architect_en, l: r.data.case.location_en }));
-  r = await j("GET", "/api/legacy/cases/A001/image/0");
+  check("atlas lists 69 cases incl. A101", r.data.cases.length === 69 && r.data.cases.some((c) => c.id === "A101" && c.place === "臺北"));
+  r = await j("GET", "/api/legacy/cases/A101");
+  check("case detail localised (country_en/architect_en)", r.data.case.country_en === "Taiwan" && r.data.case.architect_en === "Wang Da-hong" && r.data.case.location_en === "Taipei, Taiwan", JSON.stringify({ c: r.data.case.country_en, a: r.data.case.architect_en, l: r.data.case.location_en }));
+  r = await j("GET", "/api/legacy/cases/A101/image/0");
   check("procedural image for new case (svg)", r.status === 200 && typeof r.data === "string" && r.data.includes("<svg"));
-  r = await j("POST", "/api/legacy/search/text", { query: "西敏寺", topK: 5 });
-  check("text search finds 西敏寺 → A001", r.status === 200 && r.data.results[0] && r.data.results[0].project_id === "A001", JSON.stringify(r.data.results && r.data.results.slice(0, 2).map((x) => x.project_id)));
-  r = await j("POST", "/api/legacy/search/text", { query: "Westminster Abbey", topK: 5 });
-  check("English text search finds Westminster Abbey → A001", r.status === 200 && r.data.results[0] && r.data.results[0].project_id === "A001");
+  r = await j("POST", "/api/legacy/search/text", { query: "建國南路", topK: 5 });
+  check("text search finds 建國南路 → A101", r.status === 200 && r.data.results[0] && r.data.results[0].project_id === "A101", JSON.stringify(r.data.results && r.data.results.slice(0, 2).map((x) => x.project_id)));
+  r = await j("POST", "/api/legacy/search/text", { query: "Wang Da-hong Residence Interior", topK: 5 });
+  check("English text search finds Wang Da-hong Residence Interior → A101", r.status === 200 && r.data.results[0] && r.data.results[0].project_id === "A101");
   r = await j("POST", "/api/legacy/search/text", { query: "穹頂", filters: { types: ["文化建築"], materials: ["玻璃"] }, topK: 10 });
   check("filters work over new cases (羅浮宮金字塔 not added yet → no A012)", r.status === 200 && !r.data.results.some((x) => x.project_id === "A012"));
   r = await j("GET", "/api/legacy/library/overview");
   check("overview counts 69 projects", r.data.projects === 69 && r.data.images === 207);
   r = await j("GET", "/api/history/cases");
-  check("history cases list includes A001", r.status === 200 && (r.data.cases || []).some((c) => c.id === "A001"));
+  check("history cases list includes A101", r.status === 200 && (r.data.cases || []).some((c) => c.id === "A101"));
 
   // Scheduler tick (3 s interval): wait for at least one automatic add.
   let autoSt = null;
@@ -138,7 +138,7 @@ try {
     if (autoSt.addedCount >= 3) break;
   }
   check("scheduler added ≥1 case automatically", autoSt && autoSt.addedCount >= 3, JSON.stringify({ added: autoSt && autoSt.addedCount, running: autoSt && autoSt.running }));
-  check("scheduled entry is A003 by scheduler", autoSt.added.some((x) => x.id === "A003" && x.by === "scheduler"));
+  check("scheduled entry is A103 by scheduler", autoSt.added.some((x) => x.id === "A103" && x.by === "scheduler"));
   check("nextRunAt advanced into the future", Date.parse(autoSt.nextRunAt) > Date.now() - 1000);
   countBeforeRestart = autoSt.totalCases;
   addedBeforeRestart = autoSt.addedCount;
@@ -160,7 +160,7 @@ try {
   r = await j("GET", "/api/admin/cases/auto", null, ot);
   const st = r.data.status;
   check("scheduler disabled via ARCHCORE_AUTO_CASES=off", st.enabled === false && st.running === false && st.nextRunAt === null, JSON.stringify(st).slice(0, 160));
-  check("persisted added list kept", st.addedCount === addedBeforeRestart && st.added[0].id === "A001");
+  check("persisted added list kept", st.addedCount === addedBeforeRestart && st.added[0].id === "A101");
   await sleep(3200);
   r = await j("GET", "/api/legacy/stats");
   check("no automatic adds while disabled", r.data.cases === countBeforeRestart);

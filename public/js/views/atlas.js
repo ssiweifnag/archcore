@@ -127,7 +127,7 @@ addDict({
   }
 });
 
-const CHAPTER_COLORS = ["#d9b36c", "#e0a458", "#7fb8e6", "#e5674a", "#9d8cf0", "#6fd0a8", "#f08c9a", "#f2d16b", "#8fd0c8", "#b58ad9", "#66c2a5", "#e58fb1", "#c9d16b", "#f0a35a"];
+const CHAPTER_COLORS = ["#d9b36c", "#e0a458", "#7fb8e6", "#e5674a", "#9d8cf0", "#6fd0a8", "#f08c9a", "#f2d16b", "#8fd0c8", "#b58ad9", "#66c2a5", "#e58fb1", "#c9d16b", "#f0a35a", "#c98a6b"];
 const MAX_COMPARE = 3;
 
 // Chapter colours work as map dots, but as small text they must clear WCAG AA
