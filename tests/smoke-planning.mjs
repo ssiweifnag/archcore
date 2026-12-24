@@ -95,6 +95,16 @@ const intRooms = ((fpIntData.schedule || {}).floors || []).flatMap((f) => f.room
 check("floorplan: interior schedule names rooms with areas (客廳 …)", fpInt.status === 200 && intRooms.length === 7 && intRooms.some((r) => r.name === "客廳") && intRooms.every((r) => r.area > 0), JSON.stringify(intRooms.map((r) => r.name)));
 const previous = { prompt: done1.prompt, keywords: done1.keywords, cases: done1.cases, document: doc };
 
+// EST-01: concept estimate quoted in the brief (5.3) + estimate.json endpoint
+check("estimate: brief quotes concept cost with range", doc.includes("概念造價估算") && doc.includes("NT$") && doc.includes("合理區間") && doc.includes("預備費"), doc.split("\n").find((l) => l.includes("概念造價")) || "");
+const estRes = await fetch(B + "/api/legacy/planning/estimate.json?prog=school&area=3500&floors=3&quality=standard");
+const estData = await estRes.json().catch(() => ({}));
+const est = estData.estimate || {};
+check("estimate: endpoint breakdown sums to total", estRes.status === 200 && est.currency === "NT$" && est.total === est.unitRate * 3500 && (est.breakdown || []).reduce((s, b) => s + b.amount, 0) === est.total && est.range.low < est.total && est.total < est.range.high, JSON.stringify({ t: est.total, r: est.range }));
+const estIntRes = await fetch(B + "/api/rag/planning/estimate.json?prog=residential-unit&area=90");
+const estInt = (await estIntRes.json().catch(() => ({}))).estimate || {};
+check("estimate: rag alias prices interiors", estIntRes.status === 200 && estInt.scope === "interior" && estInt.total === estInt.unitRate * 90, JSON.stringify({ s: estInt.scope, t: estInt.total }));
+
 // INT-07: interior briefs route to indoor programmes (correct figures,
 // cases and section wording), without disturbing the building flow above.
 const intS = await stream({ prompt: "我想設計一個 90 平方公尺的住宅室內，包含客廳、主臥室與餐廚，重視自然採光", lang: "zh", mode: "new" });

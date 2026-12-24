@@ -19,6 +19,7 @@ lazyRoute("/home", () => import("./views/archvista-home.js"), { title: { zh: "�
 lazyRoute("/search", () => import("./views/search.js"), { title: { zh: "案例檢索", en: "Case search" } });
 lazyRoute("/planning", () => import("./views/planning.js"), { title: { zh: "智能策劃", en: "AI planning" } });
 lazyRoute("/tools/climate", () => import("./views/climate.js"), { title: { zh: "基地氣候工具", en: "Site climate tools" } });
+lazyRoute("/estimate", () => import("./views/estimate.js"), { title: { zh: "造價估算工具", en: "Cost estimate tool" } });
 lazyRoute("/zhizhu", () => import("./views/zhizhu.js"), { title: { zh: "知築經緯", en: "ArchWeave" } });
 lazyRoute("/cross-history", () => import("./views/cross-history.js"), { title: { zh: "時空鑑築", en: "ChronoArch" } });
 lazyRoute("/history", () => import("./views/history.js"), { title: { zh: "歷史智能問答", en: "History Q&A" } });

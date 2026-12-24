@@ -24,6 +24,23 @@
 .kv>.kv-row{grid-column:1 / -1;}
 .kv-k{color:var(--text-500);font-size:.8rem;min-width:78px;flex:0 0 auto;padding-top:1px;}
 .kv-v{flex:1;min-width:0;color:var(--text-900);}
+/* EST-01 estimate tool */
+.es-grid{display:grid;grid-template-columns:minmax(240px,.9fr) minmax(0,1.6fr);gap:clamp(16px,2.4vw,28px);align-items:start;margin-top:18px;}
+.es-form{display:grid;gap:14px;padding:18px;background:var(--paper-50);border:1px solid var(--line-strong);border-top:3px solid var(--vermilion);border-radius:var(--radius);box-shadow:var(--shadow-sheet);}
+.es-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.es-stat{padding:12px 14px;background:#fff;border:1px solid var(--line-strong);border-radius:var(--radius);display:grid;gap:4px;}
+.es-stat span{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-500);}
+.es-stat b{font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--ink-900);}
+.es-stat.es-total b{color:var(--vermilion-600);font-size:1.3rem;}
+.es-h{margin:18px 0 8px;font-size:.95rem;}
+.es-table-wrap{border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:auto;background:#fff;}
+.es-table{width:100%;border-collapse:collapse;font-size:.88rem;}
+.es-table th,.es-table td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;}
+.es-table thead th{background:var(--paper-50);color:var(--text-500);font-size:.72rem;letter-spacing:.06em;}
+.es-table th.num,.es-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.es-table tbody tr:last-child td{border-bottom:0;}
+.es-note{margin-top:12px;font-size:.78rem;line-height:1.7;color:var(--text-500);}
+@media (max-width:800px){.es-grid{grid-template-columns:1fr;}.es-stats{grid-template-columns:1fr 1fr;}}
 /* INT-04 color board swatches (atlas detail) */
 .swatch-row{display:flex;flex-wrap:wrap;gap:8px;}
 .swatch{display:inline-flex;flex-direction:column;gap:4px;align-items:center;padding:4px;background:var(--paper-50);border:1px solid var(--line);border-radius:4px;cursor:pointer;font:inherit;}
