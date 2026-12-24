@@ -5,8 +5,13 @@ import {
   estimateGfa,
   packFloor,
   buildSpatialProgramme,
+  buildInteriorProgramme,
+  isInteriorProgram,
+  INTERIOR_TYPES,
+  INTERIOR_PROGRAM_KEYS,
   renderPlan3dSvg,
-  PLAN3D_MODES
+  PLAN3D_MODES,
+  exportGltf
 } from "../lib/floorplan.mjs";
 
 let failed = 0;
@@ -56,6 +61,66 @@ check("seed changes the drawing", seeded !== svg);
 const programmeJson = buildSpatialProgramme({ programKey: "housing", siteKey: "slope", seed: 3 });
 const json = JSON.stringify(programmeJson);
 check("programme is JSON-safe", !/NaN|undefined/.test(json) && JSON.parse(json).floors >= 2, String(json.length));
+
+// ── interior fit-out types ──────────────────────────────────────────
+check("interior keys recognised", isInteriorProgram("storefront") && isInteriorProgram("residential-unit") && !isInteriorProgram("school") && !isInteriorProgram("nope"));
+check("three interior types", INTERIOR_PROGRAM_KEYS.length === 3, INTERIOR_PROGRAM_KEYS.join(","));
+for (const [typeKey, type] of Object.entries(INTERIOR_TYPES)) {
+  const condKeys = Object.keys(type.conditions);
+  check(`${typeKey} has ≥2 conditions`, condKeys.length >= 2, condKeys.join(","));
+  for (const condKey of condKeys) {
+    const ip = buildInteriorProgramme({ typeKey, conditionKey: condKey, seed: 5, lang: "zh" });
+    const placed = ip.levels[0].placed;
+    check(`${typeKey}/${condKey}: single level`, ip.floors === 1 && ip.levels.length === 1);
+    check(`${typeKey}/${condKey}: every room placed`, placed.length === type.rooms.length && ip.unplaced === 0, `${placed.length}/${type.rooms.length}`);
+    check(`${typeKey}/${condKey}: rooms inside footprint`, placed.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= ip.footprint.w + 1e-9 && r.y + r.d <= ip.footprint.d + 1e-9));
+    const core = ip.levels[0].core;
+    if (core.w > 0) {
+      check(`${typeKey}/${condKey}: rooms clear of core`, placed.every((r) => !(r.x + r.w > core.x && r.y < core.y + core.d && r.y + r.d > core.y)));
+    }
+    const placedSum = placed.reduce((s, r) => s + r.area, 0);
+    check(`${typeKey}/${condKey}: placed areas plausible`, placedSum >= ip.gfa * 0.55 && placedSum <= ip.footprint.w * ip.footprint.d, `${placedSum} vs gfa ${ip.gfa}`);
+    const again = buildInteriorProgramme({ typeKey, conditionKey: condKey, seed: 5, lang: "zh" });
+    check(`${typeKey}/${condKey}: deterministic`, JSON.stringify(again.levels[0].placed) === JSON.stringify(placed));
+    const isvg = renderPlan3dSvg({ prog: typeKey, site: condKey, seed: 5, lang: "zh" });
+    check(`${typeKey}/${condKey}: svg clean + named`, isvg.startsWith("<svg") && !/NaN|undefined/.test(isvg) && isvg.includes(type.zh), String(isvg.length));
+  }
+}
+const fb = buildInteriorProgramme({ typeKey: "nope", conditionKey: "nope", seed: 1 });
+check("unknown interior keys fall back", fb.programKey === "residential-unit" && fb.levels[0].placed.length > 0);
+check("interior area clamped to type range", buildInteriorProgramme({ typeKey: "residential-unit", area: 99999 }).gfa === 400);
+
+// ── GLTF export carries real geometry ───────────────────────────────
+function checkGltf(label, programme) {
+  const gltf = JSON.parse(exportGltf(programme));
+  const uri = gltf.buffers[0].uri || "";
+  check(`${label}: buffer embedded as data URI`, uri.startsWith("data:application/octet-stream;base64,"), uri.slice(0, 48));
+  const bytes = Buffer.from(uri.split(",")[1] || "", "base64").length;
+  check(`${label}: byteLength matches payload`, bytes === gltf.buffers[0].byteLength, `${bytes} vs ${gltf.buffers[0].byteLength}`);
+  check(`${label}: bufferViews within buffer`, gltf.bufferViews.every((v) => v.byteOffset + v.byteLength <= gltf.buffers[0].byteLength));
+  check(`${label}: POSITION accessors carry min/max`, gltf.accessors.filter((a) => a.type === "VEC3").every((a) => Array.isArray(a.min) && Array.isArray(a.max)));
+  check(`${label}: primitive accessor refs in range`, gltf.meshes.every((m) => m.primitives.every((pr) => pr.attributes.POSITION < gltf.accessors.length && pr.indices < gltf.accessors.length)));
+  // Every index value must address a vertex in its own POSITION accessor —
+  // strict loaders (Blender) reject out-of-range indices.
+  const buf = Buffer.from(uri.split(",")[1], "base64");
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const indicesInRange = gltf.meshes.every((m) =>
+    m.primitives.every((pr) => {
+      const posAcc = gltf.accessors[pr.attributes.POSITION];
+      const idxAcc = gltf.accessors[pr.indices];
+      const idxView = gltf.bufferViews[idxAcc.bufferView];
+      const base = (idxView.byteOffset || 0) + (idxAcc.byteOffset || 0);
+      let max = -1;
+      for (let i = 0; i < idxAcc.count; i++) max = Math.max(max, view.getUint32(base + i * 4, true));
+      return max < posAcc.count;
+    })
+  );
+  check(`${label}: index values within POSITION count`, indicesInRange);
+  return gltf;
+}
+const interiorGltf = checkGltf("interior gltf", buildInteriorProgramme({ typeKey: "storefront", conditionKey: "arcade", seed: 9 }));
+check("interior gltf names the sales-floor mesh", interiorGltf.meshes.some((m) => m.name.includes("in-0")));
+checkGltf("building gltf", buildSpatialProgramme({ programKey: "school", siteKey: "urban", classes: 12, seed: 3 }));
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll floor-plan checks passed");
 process.exit(failed ? 1 : 0);

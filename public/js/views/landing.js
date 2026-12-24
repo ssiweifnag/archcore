@@ -436,19 +436,38 @@ function renderLanding(mount) {
 
   // ── 7 · Live demo: generate a 3D floor plan right here ─────────
   const demoImg = h("img", { class: "demo-fig", alt: pick("剖切式 3D 平面圖", "Cutaway 3D floor plan") });
-  const demoProg = h("select", { class: "demo-select", "aria-label": t("landing.demo.prog") },
-    [
-      ["school", pick("學校", "School")], ["library", pick("圖書館", "Library")],
-      ["culture", pick("文化館", "Culture centre")], ["housing", pick("住宅", "Housing")],
-      ["renewal", pick("都市更新", "Urban renewal")], ["exhibition", pick("展覽館", "Exhibition")],
-      ["generic", pick("綜合大樓", "Mixed-use")]
-    ].map(([v, l]) => h("option", { value: v }, l)));
-  const demoSite = h("select", { class: "demo-select", "aria-label": t("landing.demo.site") },
-    [
-      ["default", pick("一般街廓", "Standard block")], ["slope", pick("坡地", "Slope")],
-      ["water", pick("水岸", "Waterfront")], ["urban", pick("都會", "Urban")],
-      ["oldtown", pick("舊城", "Old town")], ["nature", pick("自然", "Nature")]
-    ].map(([v, l]) => h("option", { value: v }, l)));
+  const demoBuildingSites = [
+    ["default", pick("一般街廓", "Standard block")], ["slope", pick("坡地", "Slope")],
+    ["water", pick("水岸", "Waterfront")], ["urban", pick("都會", "Urban")],
+    ["oldtown", pick("舊城", "Old town")], ["nature", pick("自然", "Nature")]
+  ];
+  const demoInteriorSites = {
+    "residential-unit": [["corner", pick("邊間 · 雙面採光", "Corner · dual aspect")], ["mid", pick("中間戶 · 單面採光", "Mid unit · single aspect")]],
+    "office-partition": [["full-floor", pick("整層辦公", "Full floor")], ["partial", pick("局部隔間", "Partial floor")]],
+    storefront: [["arcade", pick("騎樓店面", "Arcade front")], ["mall", pick("百貨樓層", "Mall floor")]],
+  };
+  const demoProg = h("select", { class: "demo-select", "aria-label": t("landing.demo.prog") });
+  [
+    ["school", pick("學校", "School")], ["library", pick("圖書館", "Library")],
+    ["culture", pick("文化館", "Culture centre")], ["housing", pick("住宅", "Housing")],
+    ["renewal", pick("都市更新", "Urban renewal")], ["exhibition", pick("展覽館", "Exhibition")],
+    ["generic", pick("綜合大樓", "Mixed-use")]
+  ].forEach(([v, l]) => demoProg.appendChild(h("option", { value: v }, l)));
+  const demoInteriorLabels = {
+    "residential-unit": pick("住宅單元", "Residential unit"),
+    "office-partition": pick("辦公隔間", "Office partition"),
+    storefront: pick("店面", "Storefront"),
+  };
+  demoProg.appendChild(h("optgroup", { label: pick("室內類型", "Interior types") },
+    Object.keys(demoInteriorSites).map((v) => h("option", { value: v }, demoInteriorLabels[v]))));
+  const demoSite = h("select", { class: "demo-select", "aria-label": t("landing.demo.site") });
+  const refreshDemoSites = () => {
+    const prev = demoSite.value;
+    const sites = demoInteriorSites[demoProg.value] || demoBuildingSites;
+    demoSite.replaceChildren(...sites.map(([v, l]) => h("option", { value: v }, l)));
+    if (sites.some(([v]) => v === prev)) demoSite.value = prev;
+  };
+  refreshDemoSites();
   const demoSeed = h("input", { class: "demo-seed mono", type: "number", min: "1", max: "9999", value: "42", "aria-label": t("landing.demo.seed") });
   const demoGltf = h("a", { class: "btn btn-outline btn-sm", target: "_blank", rel: "noopener noreferrer" }, t("landing.demo.gltf"), " ↓");
   const demoParams = () => {
@@ -457,7 +476,7 @@ function renderLanding(mount) {
     demoImg.alt = `${pick("剖切式 3D 平面圖", "Cutaway 3D floor plan")} · ${demoProg.value} / ${demoSite.value} / ${demoSeed.value}`;
     demoGltf.href = `/api/legacy/planning/floorplan.gltf?${q}`;
   };
-  demoProg.addEventListener("change", demoParams);
+  demoProg.addEventListener("change", () => { refreshDemoSites(); demoParams(); });
   demoSite.addEventListener("change", demoParams);
   demoSeed.addEventListener("change", demoParams);
   demoParams();
