@@ -104,6 +104,15 @@ check("estimate: endpoint breakdown sums to total", estRes.status === 200 && est
 const estIntRes = await fetch(B + "/api/rag/planning/estimate.json?prog=residential-unit&area=90");
 const estInt = (await estIntRes.json().catch(() => ({}))).estimate || {};
 check("estimate: rag alias prices interiors", estIntRes.status === 200 && estInt.scope === "interior" && estInt.total === estInt.unitRate * 90, JSON.stringify({ s: estInt.scope, t: estInt.total }));
+// The estimate page renders its controls from this catalogue (single source).
+const estOptRes = await fetch(B + "/api/legacy/planning/estimate-options.json");
+const estOptData = await estOptRes.json().catch(() => ({}));
+const estOpt = estOptData.options || {};
+check("estimate options: catalogue served with programmes, factors, categories, limits",
+  estOptRes.status === 200 && (estOpt.programs || []).length >= 10 && (estOpt.qualities || []).length === 3 && (estOpt.sites || []).length >= 6 && (estOpt.categories || []).length === 6 && estOpt.limits && estOpt.limits.areaMax > 0,
+  JSON.stringify({ p: (estOpt.programs || []).length, q: (estOpt.qualities || []).length, s: (estOpt.sites || []).length, c: (estOpt.categories || []).length }));
+const estOptRag = await fetch(B + "/api/rag/planning/estimate-options.json");
+check("estimate options: rag alias serves the same catalogue", estOptRag.status === 200 && ((await estOptRag.json().catch(() => ({}))).options || {}).limits, String(estOptRag.status));
 
 // INT-07: interior briefs route to indoor programmes (correct figures,
 // cases and section wording), without disturbing the building flow above.

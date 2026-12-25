@@ -7,10 +7,12 @@
 
 import {
   estimateCost,
+  estimateOptions,
   ESTIMATE_PROGRAMS,
   ESTIMATE_QUALITIES,
   ESTIMATE_SITES,
-  ESTIMATE_CATEGORIES
+  ESTIMATE_CATEGORIES,
+  ESTIMATE_LIMITS
 } from "../lib/estimate.mjs";
 
 let failed = 0;
@@ -60,6 +62,24 @@ const unknown = estimateCost({ programKey: "nope", area: -5, quality: "x", siteK
 check("unknown inputs fall back cleanly", unknown.programKey === "generic" && unknown.quality === "standard" && unknown.siteKey === "default" && unknown.area > 0 && Number.isFinite(unknown.total) && unknown.total > 0, JSON.stringify({ p: unknown.programKey, q: unknown.quality, s: unknown.siteKey, a: unknown.area, t: unknown.total }));
 check("JSON-safe", !/NaN|undefined/.test(JSON.stringify(base)) && !/NaN|undefined/.test(JSON.stringify(unknown)));
 check("programmes catalogue complete", Object.keys(ESTIMATE_PROGRAMS).length >= 10 && Object.keys(ESTIMATE_QUALITIES).length === 3);
+
+// ── single-source catalogue served to the estimate page ─────────────
+const opts = estimateOptions();
+check("options: one entry per programme with labels and rates", opts.programs.length === Object.keys(ESTIMATE_PROGRAMS).length && opts.programs.every((p) => p.key && p.zh && p.en && p.scope && p.unitRate > 0));
+check("options: programme keys match the engine", opts.programs.every((p) => ESTIMATE_PROGRAMS[p.key] && ESTIMATE_PROGRAMS[p.key].unitRate === p.unitRate && ESTIMATE_PROGRAMS[p.key].scope === p.scope));
+check("options: qualities carry labels and factors", opts.qualities.length === 3 && opts.qualities.every((q) => q.zh && q.en && q.factor > 0) && opts.qualities.find((q) => q.key === "standard").factor === 1);
+check("options: sites carry labels and factors", opts.sites.length === Object.keys(ESTIMATE_SITES).length && opts.sites.every((s) => s.zh && s.en && s.factor >= 1) && opts.sites.find((s) => s.key === "default").factor === 1);
+check("options: category shares sum to 1 for both scopes", (() => {
+  const build = opts.categories.reduce((n, c) => n + c.shareBuilding, 0);
+  const interior = opts.categories.reduce((n, c) => n + c.shareInterior, 0);
+  return opts.categories.length === ESTIMATE_CATEGORIES.length && Math.abs(build - 1) < 1e-9 && Math.abs(interior - 1) < 1e-9;
+})(), JSON.stringify(opts.categories.map((c) => [c.shareBuilding, c.shareInterior])));
+check("options: limits mirror the engine bounds", opts.limits.areaMin === ESTIMATE_LIMITS.areaMin && opts.limits.areaMax === ESTIMATE_LIMITS.areaMax && opts.limits.floorsMax === ESTIMATE_LIMITS.floorsMax && opts.limits.rangePct > 0 && opts.limits.pingPerM2 > 0);
+check("options: defaults are inside the catalogue", (() => {
+  const d = opts.limits.defaults;
+  return !!opts.programs.find((p) => p.key === d.programKey) && !!opts.qualities.find((q) => q.key === d.quality) && !!opts.sites.find((s) => s.key === d.siteKey) && d.area >= opts.limits.areaMin && d.area <= opts.limits.areaMax && d.floors >= opts.limits.floorsMin && d.floors <= opts.limits.floorsMax;
+})());
+check("options: JSON-safe", !/NaN|undefined/.test(JSON.stringify(opts)));
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exitCode = failed ? 1 : 0;
