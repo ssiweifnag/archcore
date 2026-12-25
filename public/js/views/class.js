@@ -116,7 +116,7 @@ function renderClass(mount, ctx) {
     const sum = yearSummary(courses);
     const termSections = groupByTerm(courses).map((g) => h("section", { class: "cls-term" },
       h("h2", { class: "cls-h" }, t(`cls.term.${g.term}`)),
-      h("table", { class: "cls-table" },
+      h("table", { class: "data cls-table" },
         h("thead", null, h("tr", null,
           h("th", null, t("cls.course")),
           h("th", { class: "num" }, t("cls.credits")),

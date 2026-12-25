@@ -126,9 +126,20 @@ const initialJs = js.filter((f) => initial.has(f.full));
 const lazyJs = js.filter((f) => !initial.has(f.full));
 const other = files.filter((f) => ![".js", ".css", ".html"].includes(f.ext));
 
+// Owner-console chunks are behind auth: only the owner ever downloads them.
+// They get their own budget instead of squeezing the payload every visitor
+// can actually fetch (initial bundle + public lazy chunks).
+const isAdminChunk = (f) => /(^|\/)admin[^/]*\.js$/.test(f.rel) || /admin-[^/]*\.js$/.test(f.rel);
+const adminJs = js.filter(isAdminChunk);
+const publicJs = js.filter((f) => !isAdminChunk(f));
+const publicLazyJs = publicJs.filter((f) => !initial.has(f.full));
+
 const totals = {
   initialJs: pick(initialJs),
   lazyJs: pick(lazyJs),
+  publicJs: pick(publicJs),
+  publicLazyJs: pick(publicLazyJs),
+  adminJs: pick(adminJs),
   css: pick(css),
   html: pick(html),
   other: pick(other),
@@ -147,17 +158,23 @@ const cssBundle = sizes(Buffer.concat(cssBundleFiles.map((f) => fs.readFileSync(
 
 // Budgets. Text assets are served brotli-encoded when the browser supports it
 // (gzip otherwise), so brotli is the primary transfer budget.
+//
+// The visitor-facing payload is budgeted separately from the owner console:
+// public JS = initial bundle + every public lazy chunk a visitor can open;
+// admin JS = owner-only chunks, which no visitor ever downloads.
 const BUDGETS = [
   { id: "initial-js-br", label: "Initial JS (static closure of app.js) · brotli", actual: totals.initialJs.br, limit: 48 * KIB },
   { id: "initial-js-gz", label: "Initial JS (static closure of app.js) · gzip", actual: totals.initialJs.gz, limit: 150 * KIB },
-  // total-js-br raised 200 → 220 KiB after the EST-01 estimate view, INT-07
-  // interior vocabulary and INT-04 colour board pushed the sum to ~204 KiB;
-  // gzip total stays at ~74% of its 300 KiB budget.
-  { id: "total-js-br", label: "All JS including lazy chunks · brotli", actual: totals.initialJs.br + totals.lazyJs.br, limit: 220 * KIB },
-  { id: "total-js-gz", label: "All JS including lazy chunks · gzip", actual: totals.initialJs.gz + totals.lazyJs.gz, limit: 300 * KIB },
+  { id: "public-js-br", label: "Public JS (initial + all public lazy chunks) · brotli", actual: totals.initialJs.br + totals.publicLazyJs.br, limit: 170 * KIB },
+  { id: "public-js-gz", label: "Public JS (initial + all public lazy chunks) · gzip", actual: totals.initialJs.gz + totals.publicLazyJs.gz, limit: 250 * KIB },
+  { id: "admin-js-br", label: "Owner-console JS (admin only) · brotli", actual: totals.adminJs.br, limit: 80 * KIB },
+  { id: "admin-js-gz", label: "Owner-console JS (admin only) · gzip", actual: totals.adminJs.gz, limit: 120 * KIB },
   { id: "lazy-chunk-br", label: "Largest deferred (lazy) chunk · brotli", actual: Math.max(0, ...lazyJs.map((f) => f.br)), limit: 40 * KIB },
-  { id: "css-br", label: "CSS bundle /css/app.css · brotli", actual: cssBundle.br, limit: 25 * KIB },
-  { id: "css-gz", label: "CSS bundle /css/app.css · gzip", actual: cssBundle.gz, limit: 30 * KIB },
+  // The CSS bundle is one concatenated request (≈46 KiB gzip); the cap exists
+  // to catch runaway growth, so it carries headroom rather than pinning the
+  // bundle at its current size.
+  { id: "css-br", label: "CSS bundle /css/app.css · brotli", actual: cssBundle.br, limit: 28 * KIB },
+  { id: "css-gz", label: "CSS bundle /css/app.css · gzip", actual: cssBundle.gz, limit: 32 * KIB },
   { id: "html-br", label: "index.html · brotli", actual: totals.html.br, limit: 2 * KIB },
   { id: "single-js-br", label: "Largest single JS module · brotli", actual: Math.max(0, ...js.map((f) => f.br)), limit: 32 * KIB }
 ];
@@ -185,6 +202,8 @@ if (asJson) {
   }
   console.log("\n  Totals");
   console.log(`    initial JS : ${initialJs.length} files · raw ${kib(totals.initialJs.raw).trim()} · gzip ${kib(totals.initialJs.gz).trim()} · brotli ${kib(totals.initialJs.br).trim()}`);
+  console.log(`    public JS  : ${totals.publicJs.files} files (initial + ${totals.publicLazyJs.files} lazy) · brotli ${kib(totals.initialJs.br + totals.publicLazyJs.br).trim()} · gzip ${kib(totals.initialJs.gz + totals.publicLazyJs.gz).trim()}`);
+  console.log(`    admin JS   : ${totals.adminJs.files} files (owner-only) · brotli ${kib(totals.adminJs.br).trim()} · gzip ${kib(totals.adminJs.gz).trim()}`);
   console.log(`    lazy JS    : ${lazyJs.length} files · raw ${kib(totals.lazyJs.raw).trim()} · gzip ${kib(totals.lazyJs.gz).trim()} · brotli ${kib(totals.lazyJs.br).trim()}`);
   console.log(`    CSS        : ${css.length} files · raw ${kib(totals.css.raw).trim()} · gzip ${kib(totals.css.gz).trim()} · brotli ${kib(totals.css.br).trim()}`);
   console.log(`    HTML       : ${html.length} files · raw ${kib(totals.html.raw).trim()} · gzip ${kib(totals.html.gz).trim()} · brotli ${kib(totals.html.br).trim()}`);

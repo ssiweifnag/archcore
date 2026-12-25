@@ -144,7 +144,7 @@ function renderEstimate(mount) {
       ),
       h("h3", { class: "es-h" }, t("es.breakdown")),
       h("div", { class: "es-table-wrap" },
-        h("table", { class: "es-table" },
+        h("table", { class: "data" },
           h("thead", null, h("tr", null, h("th", null, t("es.category")), h("th", { class: "num" }, t("es.amount")), h("th", { class: "num" }, t("es.share")))),
           h("tbody", null, rows)
         )

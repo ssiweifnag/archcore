@@ -557,19 +557,23 @@ archcore/
 
 `scripts/perf-budget.mjs` 是零依賴的唯讀檢查：從 `public/` 全部檔案計算原始、gzip（level 9）與 Brotli（q11）大小，沿 `public/js/app.js` 的靜態 import 追出**首屏初始 JS**（`lazyRoute()` 的動態 import 歸類為延遲區塊），再逐項比對預算，任何一項超標即以 exit code 1 失敗。另附 `--json`、`--top N`，並檢查離線／零依賴（所有 import 皆為相對路徑、無 CDN 或裸套件名稱）。
 
+**預算分組**：JS 預算區分**公開 JS**（初始 bundle＋所有訪客可能開啟的延遲區塊）與**後台 JS**（`admin*` 模組，僅擁有者登入後下載、一般訪客永遠不會下載）。先前把兩者合併成「全部 JS」，等於用只有擁有者會下載的檔案去擠壓訪客真正會下載的部分——分組後公開預算才是訪客載量的真實指標，後台另設獨立上限。
+
 | 預算 | 目前 | 上限 | 使用率 |
 |---|---|---|---|
-| 初始 JS（`app.js` 靜態閉包）· Brotli | 32.8 KiB（10 檔） | 48 KiB | 68% |
-| 初始 JS · gzip | 36.0 KiB | 150 KiB | 24% |
-| 全部 JS（含延遲區塊）· Brotli | 187.7 KiB（48 檔） | 200 KiB | 94% |
-| 全部 JS · gzip | 203.9 KiB | 300 KiB | 68% |
-| 最大延遲區塊 · Brotli | 10.6 KiB（`views/search.js`） | 40 KiB | 26% |
-| 全部 CSS · Brotli | 24.8 KiB（6 檔） | 25 KiB | 99% |
-| 全部 CSS · gzip | 26.6 KiB | 30 KiB | 89% |
-| `index.html` · Brotli | 0.6 KiB | 2 KiB | 31% |
-| 最大單一 JS 模組 · Brotli | 10.6 KiB（`views/search.js`） | 32 KiB | 33% |
+| 初始 JS（`app.js` 靜態閉包）· Brotli | 36.3 KiB（10 檔） | 48 KiB | 76% |
+| 初始 JS · gzip | 39.7 KiB | 150 KiB | 26% |
+| 公開 JS（初始＋全部公開延遲區塊）· Brotli | 151.7 KiB（39 檔） | 170 KiB | 89% |
+| 公開 JS · gzip | 164.7 KiB | 250 KiB | 66% |
+| 後台 JS（僅擁有者下載）· Brotli | 61.3 KiB（15 檔） | 80 KiB | 77% |
+| 後台 JS · gzip | 66.5 KiB | 120 KiB | 55% |
+| 最大延遲區塊 · Brotli | 10.6 KiB | 40 KiB | 26% |
+| CSS bundle `/css/app.css` · Brotli | 23.0 KiB（6 檔合併） | 28 KiB | 82% |
+| CSS bundle · gzip | 25.2 KiB | 32 KiB | 79% |
+| `index.html` · Brotli | 0.6 KiB | 2 KiB | 30% |
+| 最大單一 JS 模組 · Brotli | 10.6 KiB | 32 KiB | 33% |
 
-路由層級程式碼分割之前，首頁必須一次載入全部前端 JS（gzip 約 173.8 KiB）；現在首頁只載入 10 個初始 JS 與 6 個 CSS，其餘 11 個頁面（`about`、`feedback`、`login`、`archvista-home`、`search`、`planning`、`zhizhu`、`cross-history`、`history`、`atlas`、`admin`）在首次進入時才動態載入，初始 JS 為 36.0 KiB（gzip）／32.8 KiB（Brotli）。
+路由層級程式碼分割之前，首頁必須一次載入全部前端 JS（gzip 約 173.8 KiB）；現在首頁只載入 10 個初始 JS 與 6 個 CSS，其餘頁面（`about`、`feedback`、`login`、`archvista-home`、`search`、`planning`、`estimate`、`class`、`zhizhu`、`cross-history`、`history`、`atlas`、`tools/climate`）與 15 個擁有者後台模組都在首次進入時才動態載入，初始 JS 為 39.7 KiB（gzip）／36.3 KiB（Brotli）。
 
 ### Lighthouse CI（`npm run perf:lighthouse`）
 
@@ -694,9 +698,10 @@ Bundle（`npm run perf:budget`，九項預算全過、離線／零依賴 PASS）
 
 | 項目 | Brotli | Gzip | Brotli 預算 |
 |---|---|---|---|
-| 初始 JS（app.js 靜態閉包，10 檔） | 36.3 KiB | 39.6 KiB | 48 KiB（76%） |
-| 全部 JS（含 43 個延遲載入模組） | 207.4 KiB | 225.2 KiB | 220 KiB（94%） |
-| CSS bundle `/css/app.css`（6 檔合併） | 22.8 KiB | 25.1 KiB | 25 KiB（91%） |
+| 初始 JS（app.js 靜態閉包，10 檔） | 36.3 KiB | 39.7 KiB | 48 KiB（76%） |
+| 公開 JS（初始＋29 個公開延遲模組） | 151.7 KiB | 164.7 KiB | 170 KiB（89%） |
+| 後台 JS（15 個僅擁有者下載的模組） | 61.3 KiB | 66.5 KiB | 80 KiB（77%） |
+| CSS bundle `/css/app.css`（6 檔合併） | 23.0 KiB | 25.2 KiB | 28 KiB（82%） |
 | 最大單一 JS 模組 | 10.6 KiB | — | 32 KiB（33%） |
 | `index.html` | 0.6 KiB | 0.7 KiB | 2 KiB（30%） |
 
