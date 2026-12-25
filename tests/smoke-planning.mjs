@@ -97,6 +97,7 @@ const previous = { prompt: done1.prompt, keywords: done1.keywords, cases: done1.
 
 // EST-01: concept estimate quoted in the brief (5.3) + estimate.json endpoint
 check("estimate: brief quotes concept cost with range", doc.includes("概念造價估算") && doc.includes("NT$") && doc.includes("合理區間") && doc.includes("預備費"), doc.split("\n").find((l) => l.includes("概念造價")) || "");
+check("market: building brief quotes an 8-item market excerpt", doc.includes("市場行情參考（節錄）") && doc.includes("竹節鋼筋 SD280") && doc.includes("115 年第四季（2026 Q4）") && (doc.match(/^\| .* \| .* \| .* \| ?/gm) || []).length >= 8, doc.split("\n").find((l) => l.includes("市場行情參考")) || "");
 const estRes = await fetch(B + "/api/legacy/planning/estimate.json?prog=school&area=3500&floors=3&quality=standard");
 const estData = await estRes.json().catch(() => ({}));
 const est = estData.estimate || {};
@@ -122,6 +123,7 @@ const intDoc = intS.events.find((e) => e.event === "document")?.markdown || "";
 const intDraws = (intS.events.find((e) => e.event === "drawings")?.figures) || [];
 const intDone = intS.events.at(-1);
 check("interior: 6 sections with indoor wording", ["# 1. 設計要點分析", "# 2. 關鍵詞", "# 3. 參考案例連結", "# 4. 相關案例詳情", "# 5. 項目企劃", "# 6. 案例圖片集"].every((h) => intDoc.includes(h)) && intDoc.includes("住宅室內") && intDoc.includes("空間條件") && !intDoc.includes("場地條件"));
+check("market: interior brief switches to the interior excerpt", intDoc.includes("市場行情參考（節錄）") && intDoc.includes("乾式石膏板輕隔間") && !intDoc.includes("竹節鋼筋 SD280"), intDoc.split("\n").find((l) => l.includes("市場行情參考")) || "");
 check("interior: cases retrieved (indoor ones rank first once ingested)", (intDone.cases || []).length >= 3 && (!intDone.cases.some((c) => c.project_id.startsWith("A1")) || intDone.cases[0].project_id.startsWith("A1")), JSON.stringify((intDone.cases || []).map((c) => c.project_id)));
 check("interior: plan3d figure uses the interior programme", intDraws.length === 6 && intDraws[5].type === "plan3d" && intDraws[5].url.includes("prog=residential-unit") && intDraws[5].url.includes("site=corner"), intDraws[5] && intDraws[5].url);
 check("interior: no building types in figure URLs", intDraws.every((f) => !f.url.includes("prog=school") && !f.url.includes("prog=housing") && !f.url.includes("prog=generic")), JSON.stringify(intDraws.map((f) => f.url)));
@@ -159,6 +161,7 @@ bal -= s.events.at(-1).cost;
 s = await stream({ prompt: "Design a contemporary art museum in an old town, focusing on daylight and heritage", lang: "en", mode: "new" });
 const docEn = s.events.find((e) => e.event === "document")?.markdown || "";
 check("en: 6 sections", ["# 1. Design brief analysis", "# 2. Keywords", "# 3. Reference case links", "# 4. Related case details", "# 5. Project plan", "# 6. Case image gallery"].every((h) => docEn.includes(h)), docEn.slice(0, 200));
+check("en: market excerpt is localised", docEn.includes("Market-rate reference (excerpt)") && docEn.includes("SD280") && docEn.includes("2026 Q4"), docEn.split("\n").find((l) => l.includes("Market-rate reference")) || "");
 console.log("        en cases:", (s.events.at(-1).cases || []).map((c) => `${c.project_name_en}:${c.similarity}`).join(" | "));
 check("en: section 7 concept drawings with English titles", docEn.includes("# 7. Concept drawings") && docEn.includes("Axonometric 3D") && docEn.includes("Site plan") && docEn.includes("3D floor plan") && (docEn.match(/figure\.svg\?type=/g) || []).length === 6);
 check("en: drawings event figures use English titles", ((s.events.find((e) => e.event === "drawings") || {}).figures || []).every((f) => f.title === f.title_en && f.url.includes("lang=en")));
