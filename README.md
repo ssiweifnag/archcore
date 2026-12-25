@@ -22,12 +22,12 @@
 | **時空鑑築 · ChronoArch** | 建築史知識圖譜問答；全球建築圖譜（平面地圖 × 3D 地球 × 時間軸 × 比較台）；案例詳情含色彩板（編輯代表色／圖像衍生、點擊複製 HEX）與資料來源／授權／查核欄位 | `#/history`、`#/atlas`、`#/cross-history` |
 | **繪真見築 · ArchVista** | 案例檢索（文字／以圖搜圖／草圖／綜合）、篩選、並排比較、一鍵總結；AI 設計策劃（NDJSON 串流策劃書，含室內詞彙與概念造價）；3D 平面圖（軸測剖切、GLTF 下載、房間名稱＋面積排程）與室內類型（住宅單元／辦公隔間／店面） | `#/home`、`#/search`、`#/planning` |
 | 帳號與積分 | 註冊／登入（scrypt 密碼雜湊、HMAC-SHA256 權杖）、**註冊即贈 200 積分**、AI 操作依定價**實際扣點**（餘額不足回傳 `402 INSUFFICIENT_CREDITS`）、擁有者可調價與發放積分、速率限制 | `#/login` |
-| **營運後台** | 擁有者專屬、可擴充的管理介面：流量總覽、**資料管理**（案例自動擴充＋自訂案例）、**外部連結**、**知築經緯課程**（新增／編輯／刪除課程與重要課程）、**NVIDIA 模型**（API 金鑰／模型／端點設定與連線測試）、**網路搜尋**（免金鑰 DuckDuckGo／Wikipedia 或 Tavily／Brave／Serper／Bing 金鑰設定與測試）、**MCP 技能**（外掛外部 HTTP MCP 伺服器、測試工具清單）、**積分定價**（各 AI 操作扣點數）、**使用者管理**（停用／啟用、重設密碼、刪除）、**積分發放**（實際加點／沖回餘額）、**系統日誌**、**備份與還原**、意見回饋、功能模組清單 | `#/admin/stats` |
+| **營運後台** | 擁有者專屬、可擴充的管理介面：流量總覽、**資料管理**（案例自動擴充＋自訂案例）、**外部連結**、**知築經緯課程**（新增／編輯／刪除課程與重要課程）、**NVIDIA 模型**（API 金鑰／模型／端點設定與連線測試）、**網路搜尋**（免金鑰 DuckDuckGo／Wikipedia 或 Tavily／Brave／Serper／Bing 金鑰設定與測試）、**MCP 技能**（外掛外部 HTTP MCP 伺服器、測試工具清單）、**積分定價**（各 AI 操作扣點數）、**使用者管理**（停用／啟用、重設密碼、刪除）、**積分發放**（實際加點／沖回餘額）、**造價行情**（115 項工程市場行情表：編輯單價與備註、更新季度、開始新季度時自動滾入上季欄位）、**系統日誌**、**備份與還原**、意見回饋、功能模組清單 | `#/admin/stats` |
 | 網路搜尋（免金鑰） | 預設使用 **DuckDuckGo（HTML）**，可切換 **Wikipedia（MediaWiki API）**，皆不需要任何金鑰；也支援 Tavily／Brave／Serper／Bing（金鑰只寫不讀） | 見下方說明 |
 | MCP 技能 | 內建「逢甲大學建築專業學院資料」與「建築案例庫檢索」兩個技能（課程、師資、系所介紹、案例），並可外掛任何 HTTP JSON-RPC MCP 伺服器的工具 | `#/about`、後台「MCP 技能」 |
 | NVIDIA 模型接入（選用） | 設定 `NVIDIA_API_KEY` 或在後台儲存金鑰即啟用 NVIDIA NIM（OpenAI 相容 Chat Completions）；結果標示「NVIDIA · 模型名」或「本地引擎」來源徽章 | 見下方說明 |
 | 基地氣候工具 | 日照軌跡、遮陽深度與雨水回收試算（純前端、免登入、不扣積分） | `#/tools/climate` |
-| 造價估算工具 | 參數式概念估價：類型 × 樓地面積 × 品質 × 基地 × 樓層 → 總價、±15% 區間、單方／每坪造價與六項分項；假設與計算由 API 單一來源供應（`estimate-options.json`／`estimate.json`，與策劃書引用同一組數字） | `#/estimate` |
+| 造價估算工具 | 參數式概念估價：類型 × 樓地面積 × 品質 × 基地 × 樓層 → 總價、±15% 區間、單方／每坪造價與六項分項；假設與計算由 API 單一來源供應（`estimate-options.json`／`estimate.json`，與策劃書引用同一組數字）；頁面附 **115 項工程市場行情參考表**（結構體 42／裝修 68／機電 5，後台每季更新） | `#/estimate` |
 | 班級模式 | 學程 × 年級課程表（學分、必選修、教師）＋投影模式與列印樣式；免登入、不收集學生資料，選擇只存在網址 | `#/class` |
 | 品質與 CI | `npm run qa` 九項品質閘門（語法／金鑰／授權／i18n／無障礙／行動版／效能預算／Lighthouse／測試），GitHub Actions 於每次推送 `main` 與 PR 自動執行 | 見「測試 / Tests」章節 |
 | 其他 | 意見回饋、關於平台（含後台維護的外部資源清單）、繁中／English 即時切換、嚴格 CSP 與安全標頭 | `#/feedback`、`#/about` |
@@ -49,7 +49,7 @@
 | 帳號／登入 | `#/login` | 頁首帳戶區、頁尾「帳戶」欄（未登入時） |
 | 意見回饋 | `#/feedback` | 頁首、頁尾「平台」欄 |
 | 關於平台 | `#/about` | 頁尾「平台」欄 |
-| 營運後台 | `#/admin/stats` | `owner` 登入後頁首帳戶選單（八個面板分頁） |
+| 營運後台 | `#/admin/stats` | `owner` 登入後頁首帳戶選單（15 個分頁：14 個模組面板＋功能模組清單） |
 
 每頁皆可從上述任一入口在兩次點擊內抵達；沒有頁面只能靠手打網址。
 
@@ -493,6 +493,7 @@ archcore/
 | 中國建築史圖譜 | `GET /api/history/graph`、`GET /api/history/cases`、`GET /api/history/cases/:id`、`POST /api/history/qa` |
 | 全球圖譜 | `GET /api/atlas/cases`、`GET /api/atlas/cases/:id`（含空間類型、色彩板與來源／授權欄位） |
 | 策劃圖面與估價 | `GET /api/legacy/planning/figure.svg`、`GET /api/legacy/planning/floorplan.json`（`programme`＋`schedule`）、`GET /api/legacy/planning/floorplan.gltf`、`GET /api/legacy/planning/estimate.json`、`GET /api/legacy/planning/estimate-options.json`（含 `/api/rag/` 別名） |
+| 市場行情 | `GET /api/costs/rates`（115 項工程市場行情，後台編輯即時反映） |
 | 外部連結 | `GET /api/links`（僅啟用項目，後台維護） |
 | AI 模型狀態 | `GET /api/ai/status`（公開摘要：是否啟用、引擎、模型） |
 | 氣候工具 | `GET /api/site/map`（`GOOGLE_MAPS_EMBED_KEY`）、`GET /api/site/weather`（座標驗證與快取，限流） |
@@ -535,6 +536,7 @@ archcore/
 | 自訂案例 | `GET/POST /api/admin/cases/custom`、`DELETE /api/admin/cases/custom/:id` |
 | 課程編輯 | `GET/POST /api/admin/courses`、`PATCH/DELETE /api/admin/courses/:id`、`POST /api/admin/courses/important`（`{ "names": [...] }`）、`GET /api/admin/courses/export`、`POST /api/admin/courses/import`（整批取代）、`POST /api/admin/courses/reset` |
 | 自動擴充 | `GET /api/admin/cases/auto`、`POST /api/admin/cases/auto`（`{ "count": n }`） |
+| 造價行情 | `GET /api/admin/costs`、`PATCH /api/admin/costs/meta`、`PATCH /api/admin/costs/items/:id`（`{ current?, previous?, note? }`）、`POST /api/admin/costs/roll`（`{ labelZh, labelEn, published }`）、`POST /api/admin/costs/reset` |
 | 使用者管理 | `GET /api/admin/users?q=&role=`、`PATCH /api/admin/users/:id/disable`（`{ "disabled": true\|false }`）、`PATCH /api/admin/users/:id/password`（`{ "password": "..." }`）、`DELETE /api/admin/users/:id` |
 | 積分定價 | `GET/PATCH /api/admin/credits`（`{ "costs": { "summarize": 2, ... } }`，鍵值金額）、`POST /api/admin/credits/reset` |
 | 積分發放 | `GET/POST /api/admin/credits/grants`（`{ "username", "amount", "note" }`）、`DELETE /api/admin/credits/grants/:id` |
@@ -647,7 +649,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 
 ### 自動化閘門與 CI
 
-- `npm run qa`：九項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-25，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **16 檔／42 項測試全過**。
+- `npm run qa`：九項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-25，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **17 檔／43 項測試全過**。
 - `npm run qa:lh`（或 `npm run qa -- --lighthouse`）：加上 Lighthouse——`npx @lhci/cli@0.17.0`、桌面 preset、`/` 與 `/#/atlas` 各量測 3 次取中位數；除 LHCI 的 LCP／CLS／TBT error 斷言外，閘門另強制四類分數下限（效能／無障礙／最佳實務 ≥ 0.90、SEO ≥ 0.80），量測伺服器用暫存資料目錄並先清除舊報告。
 - **GitHub Actions CI**（`.github/workflows/ci.yml`）：推送 `main` 與 Pull Request 時以單一 `QA gate` job 執行 `npm run qa -- --lighthouse`（Node 24、零安裝、25 分鐘逾時）。最近執行 run `51723337899` success（約 2 分鐘）。
 - 閘門經負向驗證：注入假 `nvapi-` 金鑰時「金鑰」項 FAIL 並回結束碼 1；bundle 超標時「效能預算」項 FAIL。
@@ -664,7 +666,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 | ⑧ | Lighthouse | 選用（`--lighthouse`）：四類分數下限＋LCP ≤ 2.5 s／CLS ≤ 0.1／TBT ≤ 200 ms |
 | ⑨ | 測試 | 以暫存資料目錄啟動一次性伺服器（4392 埠），執行 `tests/smoke-*.mjs` 全數 |
 
-### 測試套件一覽（`tests/`，16 檔／42 項）
+### 測試套件一覽（`tests/`，17 檔／43 項）
 
 | 檔案 | 型態 | 範圍 |
 |---|---|---|
@@ -680,6 +682,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 | `smoke-case-provenance.mjs` | 純函式 | DATA-01 來源／授權／空間類型／材質／色彩欄位驗證 |
 | `smoke-color-palette.mjs` | 純函式 | INT-04 色板：編輯色、程序衍生、與圖像一致 |
 | `smoke-estimate.mjs` | 純函式 | EST 估價：分項合計、區間、係數、目錄與限值一致 |
+| `smoke-cost-rates.mjs` | 純函式 | 造價行情：115 項資料完整性、價格格式、編輯、季度滾動與還原（暫存資料目錄） |
 | `smoke-class-mode.mjs` | 純函式 | CLS 班級：年級解析、學期分組、學分統計、五學程資料完整性 |
 | `smoke-climate-utils.mjs` | 純函式（`node:test`） | 日照、遮陽深度、雨水回收計算 |
 | `smoke-climate.mjs` | 純函式（`node:test`） | 氣候頁邏輯與 CWA 雨量基準 |

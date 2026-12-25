@@ -6,6 +6,7 @@
 //   - credit prices (admin CRUD, public costs endpoint, reset, persistence) + real per-action deduction
 //   - web search provider (keyless by default, keyed providers, env fallback) + case research (mock Tavily endpoint, heuristic + NVIDIA extraction)
 //   - editable ArchWeave curriculum (export / import-replace / reset)
+//   - quarterly construction market rates (public table, owner edits, roll, reset)
 //   - user management (disable/enable, password reset, delete), credit grants (real balance change + reversal),
 //     structured system logs (ring buffer), backup & restore (stored snapshots + bundle import)
 // Uses its own port, a temp data dir and a mock NVIDIA/search server — the real data/runtime
@@ -273,8 +274,8 @@ try {
   // ═══ Part B — admin module registry ════════════════════════════
   r = await j("GET", "/api/admin/modules", null, owner);
   const mods = r.data.modules || [];
-  check("modules list: 13 modules in tab order", r.status === 200 && r.data.success === true &&
-    mods.map((m) => m.id).join(",") === "overview,cases,links,nvidia,credits,search,mcp,courses,users,grants,logs,backup,feedback", JSON.stringify(mods.map((m) => m.id)));
+  check("modules list: 14 modules in tab order", r.status === 200 && r.data.success === true &&
+    mods.map((m) => m.id).join(",") === "overview,cases,links,nvidia,credits,search,mcp,courses,costs,users,grants,logs,backup,feedback", JSON.stringify(mods.map((m) => m.id)));
   check("modules list: bilingual title + description + state", mods.every((m, i) =>
     m.order === i && m.state === "active" && m.title && m.title.zh && m.title.en && m.description && m.description.zh && m.description.en));
   const routesById = Object.fromEntries(mods.map((m) => [m.id, m.hasRoutes]));
@@ -1144,6 +1145,39 @@ try {
     afterClear.some((e) => e.category === "audit" && /logs cleared by owner/.test(e.message)) &&
     !afterClear.some((e) => /credit grant applied|user disabled/.test(e.message)),
     JSON.stringify(afterClear.map((e) => e.category + ":" + e.message)).slice(0, 260));
+
+  // Quarterly construction cost rates (owner-editable market table)
+  r = await j("GET", "/api/costs/rates");
+  const crBase = r.data || {};
+  const crItems = (crBase.sections || []).flatMap((s) => s.items || []);
+  check("costs: public market table serves 115 items in 3 sections", r.status === 200 && crBase.success === true &&
+    (crBase.sections || []).length === 3 && crItems.length === 115 &&
+    (crBase.meta || {}).published === "2026-11-19", JSON.stringify({ n: crItems.length }));
+  r = await j("GET", "/api/admin/costs");
+  check("costs: owner endpoint requires auth", r.status === 401);
+  r = await j("GET", "/api/admin/costs", null, owner);
+  check("costs: owner reads the same payload", r.status === 200 && r.data.stats.items === 115 && r.data.stats.edited === 0);
+  r = await j("PATCH", "/api/admin/costs/items/st-21", { current: "19,999" }, owner);
+  check("costs: item price edit applies", r.status === 200 && r.data.sections[0].items.find((i) => i.id === "st-21").current === "19,999" && r.data.stats.edited === 1, r.raw.slice(0, 160));
+  r = await j("PATCH", "/api/admin/costs/items/st-21", { current: "free" }, owner);
+  check("costs: invalid price → 400 INVALID_PRICE", r.status === 400 && r.data.error === "INVALID_PRICE", r.raw.slice(0, 160));
+  r = await j("PATCH", "/api/admin/costs/items/nope", { current: "1" }, owner);
+  check("costs: unknown item → 404 ITEM_NOT_FOUND", r.status === 404 && r.data.error === "ITEM_NOT_FOUND", r.raw.slice(0, 160));
+  r = await j("PATCH", "/api/admin/costs/meta", { published: "2027-02-01" }, owner);
+  check("costs: quarter metadata edit applies", r.status === 200 && r.data.meta.published === "2027-02-01");
+  r = await j("POST", "/api/admin/costs/roll", { labelZh: "116 年第一季（測試）", labelEn: "2027 Q1 (test)", published: "2027-02-01" }, owner);
+  const rolled21 = r.data.sections && r.data.sections[0].items.find((i) => i.id === "st-21");
+  check("costs: roll carries the edited price into the previous column", r.status === 200 && rolled21 &&
+    rolled21.previous === "19,999" && rolled21.current === "19,999" &&
+    r.data.meta.prevLabelZh === "115 年第四季（2026 Q4）" && r.data.meta.labelZh === "116 年第一季（測試）", r.raw.slice(0, 200));
+  r = await j("GET", "/api/costs/rates");
+  check("costs: public endpoint reflects the rolled quarter", r.status === 200 &&
+    r.data.meta.labelZh === "116 年第一季（測試）" &&
+    r.data.sections[0].items.find((i) => i.id === "st-21").current === "19,999");
+  r = await j("POST", "/api/admin/costs/reset", {}, owner);
+  check("costs: reset restores the built-in table", r.status === 200 &&
+    r.data.meta.labelZh === "115 年第四季（2026 Q4）" &&
+    r.data.sections[0].items.find((i) => i.id === "st-21").current === "18,300" && r.data.stats.edited === 0);
 
   // Backup & restore
   const bkSettingsPath = path.join(DATA_DIR, "settings.json");

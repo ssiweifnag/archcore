@@ -9,6 +9,7 @@ import { get, patch } from "../api.js";
 import { route, getCurrent } from "../router.js";
 import { loadCases, createCasesPanel } from "./admin-cases.js";
 import { loadLinks, createLinksPanel } from "./admin-links.js";
+import { loadCosts, createCostsPanel } from "./admin-costs.js";
 import { loadCourses, createCoursesPanel } from "./admin-courses.js";
 import { loadAi, createAiPanel } from "./admin-ai.js";
 import { loadCredits, createCreditsPanel } from "./admin-credits.js";
@@ -134,6 +135,7 @@ const STATUSES = ["待處理", "已處理", "已忽略"];
 const PANELS = {
   cases: createCasesPanel,
   links: createLinksPanel,
+  costs: createCostsPanel,
   nvidia: createAiPanel,
   credits: createCreditsPanel,
   search: createSearchPanel,
@@ -222,7 +224,7 @@ function renderAdmin(mount) {
   const loaders = () => [
     () => loadDash(st), () => loadFeedback(st), () => loadModules(st),
     () => loadCases(st), () => loadLinks(st), () => loadAi(st),
-    () => loadCredits(st), () => loadSearch(st), () => loadMcp(st), () => loadCourses(st),
+    () => loadCredits(st), () => loadSearch(st), () => loadMcp(st), () => loadCourses(st), () => loadCosts(st),
     () => loadUsers(st), () => loadGrants(st), () => loadLogs(st), () => loadBackups(st)
   ];
 
