@@ -451,33 +451,76 @@ archcore/
 
 ### API 摘要 / API summary
 
+以 `/api/legacy/*`、`/api/rag/*` 為主要命名（同功能兩個前綴共用同一 handler）；下列以代表端點整理，完整清單以 `lib/routes/` 的註冊為準。
+
+**健康、可觀測與基礎**
+
 | 範圍 | 代表端點 |
 |---|---|
-| 健康 | `GET /healthz`、`GET /readyz`、`GET /api/health` |
-| 可觀測性 | `GET/HEAD /metrics`（Prometheus 文字格式 0.0.4；可用 `ARCHCORE_METRICS_TOKEN` 保護、`ARCHCORE_METRICS=off` 停用）；所有回應帶 `X-Request-Id` |
-| 帳號／積分 | `POST /api/legacy/auth/register`（贈 200 點）、`POST /api/legacy/auth/login`、`GET /api/legacy/auth/me`、`GET /api/legacy/credits/balance`（`{ credits, max: null, resetsAt: null }`）、`GET /api/legacy/credits/costs`、`POST /api/legacy/credits/consume`（`{ action }`，依定價實際扣點；不足回 `402 INSUFFICIENT_CREDITS`） |
-| 積分定價（擁有者） | `GET/PATCH /api/admin/credits`（`{ "costs": { "summarize": 2, ... } }`）、`POST /api/admin/credits/reset` |
-| 網路搜尋（擁有者） | `GET /api/admin/search`、`PATCH /api/admin/search/settings`（`{ provider?, apiKey?, clearApiKey?, baseUrl? }`）、`POST /api/admin/search/test`、`POST /api/admin/cases/research`（`{ query }`，網路研究草稿） |
-| MCP 技能 | `GET /api/mcp/skills`（公開目錄，只顯示 `endpointHost`）、`POST /api/mcp/skills/:id/tools/:tool/invoke`（需登入，`{ arguments }`）；擁有者：`GET /api/admin/mcp`、`POST /api/admin/mcp/skills`、`PATCH/DELETE /api/admin/mcp/skills/:id`、`POST /api/admin/mcp/skills/:id/test` |
-| 案例檢索 | `POST /api/rag/search`、`POST /api/rag/search_chunks`、`POST /api/legacy/sketchoff/search/image`、`POST /api/legacy/sketchoff/search/sketch/image`、`POST /api/legacy/summarize` |
-| 策劃（串流） | `POST /api/legacy/planning/generate_stream`、`GET/DELETE /api/legacy/history/planning` |
-| 知築經緯 | `GET /api/courses`、`POST /api/zhizhu/qa` |
-| 時空鑑築 | `GET /api/history/graph`、`POST /api/history/qa`、`GET /api/atlas/cases`、`GET /api/atlas/cases/:id` |
-| 案例資料 | `GET /api/legacy/cases`、`GET /api/legacy/cases/:id`、`GET /api/legacy/cases/:id/image/:idx`、`GET /api/legacy/stats`、`GET /api/legacy/library/overview` |
-| AI 模型狀態 | `GET /api/ai/status`（公開摘要）；`GET /api/admin/ai/status`、`POST /api/admin/ai/test`、`GET /api/admin/ai/models`、`PATCH /api/admin/ai/settings`（`{ apiKey?, clearApiKey?, model?, baseUrl? }`；擁有者） |
-| 外部連結 | `GET /api/links`（公開，僅啟用項目）；`GET/POST /api/admin/links`、`PATCH/DELETE /api/admin/links/:id`（擁有者） |
-| 自訂案例（擁有者） | `GET/POST /api/admin/cases/custom`、`DELETE /api/admin/cases/custom/:id` |
-| 課程編輯（擁有者） | `GET/POST /api/admin/courses`、`PATCH/DELETE /api/admin/courses/:id`、`POST /api/admin/courses/important`（`{ "names": [...] }`）、`GET /api/admin/courses/export`、`POST /api/admin/courses/import`（整批取代）、`POST /api/admin/courses/reset` |
-| 自動擴充（擁有者） | `GET /api/admin/cases/auto`、`POST /api/admin/cases/auto`（`{ "count": n }`） |
-| 使用者管理（擁有者） | `GET /api/admin/users?q=&role=`、`PATCH /api/admin/users/:id/disable`（`{ "disabled": true|false }`）、`PATCH /api/admin/users/:id/password`（`{ "password": "..." }`）、`DELETE /api/admin/users/:id` |
-| 積分發放（擁有者） | `GET/POST /api/admin/credits/grants`（`{ "username", "amount", "note" }`）、`DELETE /api/admin/credits/grants/:id` |
-| 系統日誌（擁有者） | `GET /api/admin/logs?level=&category=&q=&limit=`、`POST /api/admin/logs/clear` |
-| 備份與還原（擁有者） | `GET/POST /api/admin/backups`、`GET /api/admin/backups/:id/download`、`POST /api/admin/backups/:id/restore`、`POST /api/admin/backups/import`、`DELETE /api/admin/backups/:id` |
-| 後台模組（擁有者） | `GET /api/admin/modules`（已註冊模組清單，前端據此產生分頁） |
-| 後台 | `GET /api/admin/metrics/dashboard`、`GET/PATCH /api/admin/feedback/:id` |
-| 其他 | `POST /api/feedback`、`POST /api/metrics/pageview`、`GET /api/meta/suggestions` |
+| 健康檢查 | `GET /healthz`、`GET /readyz`、`GET /api/health`、`GET /api/legacy/health`、`GET /api/rag/health` |
+| Prometheus | `GET/HEAD /metrics`（文字格式 0.0.4；`ARCHCORE_METRICS=off` 關閉、`ARCHCORE_METRICS_TOKEN` 保護）；所有回應帶 `X-Request-Id` |
+| 頁面統計 | `POST /api/legacy/metrics/pageview`、`POST /api/metrics/pageview` |
+| 建議問題 | `GET /api/meta/suggestions`（敏感詞建議與意見回饋類型） |
+| 意見回饋 | `POST /api/feedback`；`GET /api/feedback`、`GET/PATCH /api/feedback/:id`（擁有者閱讀與回覆） |
 
----
+**公開內容（免登入）**
+
+| 範圍 | 代表端點 |
+|---|---|
+| 學院資料 | `GET /api/college`、`GET /api/programmes`、`GET /api/programmes/:id`、`GET /api/faculty`、`GET /api/faculty/:id`、`GET /api/courses` |
+| 案例資料 | `GET /api/legacy/cases`、`GET /api/legacy/cases/:id`、`GET /api/legacy/cases/:id/image`、`GET /api/legacy/cases/:id/image/:idx`、`GET /api/legacy/cases/meta`、`GET /api/legacy/stats`、`GET /api/legacy/library/overview` |
+| 中國建築史圖譜 | `GET /api/history/graph`、`GET /api/history/cases`、`GET /api/history/cases/:id`、`POST /api/history/qa` |
+| 全球圖譜 | `GET /api/atlas/cases`、`GET /api/atlas/cases/:id`（含空間類型、色彩板與來源／授權欄位） |
+| 策劃圖面與估價 | `GET /api/legacy/planning/figure.svg`、`GET /api/legacy/planning/floorplan.json`（`programme`＋`schedule`）、`GET /api/legacy/planning/floorplan.gltf`、`GET /api/legacy/planning/estimate.json`、`GET /api/legacy/planning/estimate-options.json`（含 `/api/rag/` 別名） |
+| 外部連結 | `GET /api/links`（僅啟用項目，後台維護） |
+| AI 模型狀態 | `GET /api/ai/status`（公開摘要：是否啟用、引擎、模型） |
+| 氣候工具 | `GET /api/site/map`（`GOOGLE_MAPS_EMBED_KEY`）、`GET /api/site/weather`（座標驗證與快取，限流） |
+
+**檢索與問答**
+
+| 範圍 | 代表端點 |
+|---|---|
+| 知築經緯 | `POST /api/zhizhu/qa`（課程問答串流）；課程與學程資料見學院資料列 |
+| 案例檢索 | `POST /api/rag/search`、`POST /api/rag/search_chunks`、`POST /api/legacy/sketchoff/search/image`、`POST /api/legacy/sketchoff/search/sketch/image`；案例詳情亦有 `GET /api/rag/cases/:id` |
+| 策劃（串流） | `POST /api/legacy/planning/generate_stream`（NDJSON） |
+| 總結 | `POST /api/legacy/summarize`、`POST /api/rag/summarize` |
+| 歷史圖譜問答 | `POST /api/history/qa` |
+
+**使用者帳號、積分與歷史紀錄（需登入）**
+
+| 範圍 | 代表端點 |
+|---|---|
+| 帳號 | `POST /api/legacy/auth/register`、`POST /api/legacy/auth/login`、`GET /api/legacy/auth/me` |
+| 積分 | `GET /api/legacy/credits/balance`（`{ credits, max: null, resetsAt: null }`）、`GET /api/legacy/credits/costs`、`POST /api/legacy/credits/consume`（依定價扣點；餘額不足回 `402 INSUFFICIENT_CREDITS`） |
+| 策劃歷史 | `GET/POST /api/legacy/history/planning`、`GET/DELETE /api/legacy/history/planning/:id`、`DELETE /api/legacy/history/planning` 清單 |
+| 搜尋歷史 | `GET /api/legacy/history/search`、`GET/DELETE /api/legacy/history/search/:id`、`DELETE /api/legacy/history/search` |
+
+**MCP 技能**
+
+| 範圍 | 代表端點 |
+|---|---|
+| 公開目錄與呼叫 | `GET /api/mcp/skills`（公開目錄，只顯示 `endpointHost`）、`POST /api/mcp/skills/:id/tools/:tool/invoke`（需登入，`{ arguments }`） |
+| 擁有者管理 | `GET /api/admin/mcp`、`POST /api/admin/mcp/skills`、`PATCH/DELETE /api/admin/mcp/skills/:id`、`POST /api/admin/mcp/skills/:id/test` |
+
+**營運後台（擁有者限定）**
+
+| 範圍 | 代表端點 |
+|---|---|
+| 流量總覽 | `GET /api/admin/metrics/dashboard`、`GET /api/admin/metrics/recent` |
+| NVIDIA 設定 | `GET /api/admin/ai/status`、`POST /api/admin/ai/test`、`GET /api/admin/ai/models`、`PATCH /api/admin/ai/settings`（`{ apiKey?, clearApiKey?, model?, baseUrl? }`，金鑰不回傳） |
+| 網路搜尋 | `GET /api/admin/search`、`PATCH /api/admin/search/settings`（`{ provider?, apiKey?, clearApiKey?, baseUrl? }`）、`POST /api/admin/search/test` |
+| 網路研究草稿 | `POST /api/admin/cases/research`（`{ query }`） |
+| 外部連結 | `GET/POST /api/admin/links`、`PATCH/DELETE /api/admin/links/:id` |
+| 自訂案例 | `GET/POST /api/admin/cases/custom`、`DELETE /api/admin/cases/custom/:id` |
+| 課程編輯 | `GET/POST /api/admin/courses`、`PATCH/DELETE /api/admin/courses/:id`、`POST /api/admin/courses/important`（`{ "names": [...] }`）、`GET /api/admin/courses/export`、`POST /api/admin/courses/import`（整批取代）、`POST /api/admin/courses/reset` |
+| 自動擴充 | `GET /api/admin/cases/auto`、`POST /api/admin/cases/auto`（`{ "count": n }`） |
+| 使用者管理 | `GET /api/admin/users?q=&role=`、`PATCH /api/admin/users/:id/disable`（`{ "disabled": true\|false }`）、`PATCH /api/admin/users/:id/password`（`{ "password": "..." }`）、`DELETE /api/admin/users/:id` |
+| 積分定價 | `GET/PATCH /api/admin/credits`（`{ "costs": { "summarize": 2, ... } }`，鍵值金額）、`POST /api/admin/credits/reset` |
+| 積分發放 | `GET/POST /api/admin/credits/grants`（`{ "username", "amount", "note" }`）、`DELETE /api/admin/credits/grants/:id` |
+| 系統日誌 | `GET /api/admin/logs?level=&category=&q=&limit=`、`POST /api/admin/logs/clear` |
+| 備份與還原 | `GET/POST /api/admin/backups`、`GET /api/admin/backups/:id/download`、`POST /api/admin/backups/:id/restore`、`POST /api/admin/backups/import`、`DELETE /api/admin/backups/:id` |
+| 模組清單 | `GET /api/admin/modules`（已註冊模組，前端據此產生分頁） |
+| 意見回饋 | `GET /api/admin/feedback`、`GET/PATCH /api/admin/feedback/:id` |
 
 ## 效能與可觀測性 / Performance & observability
 
