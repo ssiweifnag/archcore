@@ -55,44 +55,94 @@ npm run start:env           # 以 node --env-file=.env 啟動
 
 ## 環境變數 / Environment variables
 
+伺服器以 `node server.mjs` 啟動時讀取以下變數（或 `node --env-file=.env server.mjs`、Docker Compose 讀 `.env`）；Paas 平台直接在控制台設定。**名稱相符者優先**：後台儲存的金鑰與供應商設定優先於環境變數（見各表註記）。
+
+### 伺服器與資料（`/healthz`、埠、資料目錄）
+
 | 變數 | 預設 | 說明 |
 |---|---|---|
 | `PORT` | `4173` | HTTP 監聽埠 |
 | `HOST` | `0.0.0.0` | 監聽位址 |
-| `ARCHCORE_OWNER_PASSWORD` | `owner-archcore`（會警告） | `owner` 帳號的初始密碼（僅首次啟動有效） |
-| `ARCHCORE_SECRET` | 自動產生並存於資料目錄 `secret.key` | 登入權杖簽章密鑰；容器／PaaS 建議明確設定長隨機值，重部署後工作階段才不會失效 |
-| `ARCHCORE_DATA_DIR` | `./data/runtime`（相對於專案根目錄） | JSON 執行期資料目錄：`users.json`、`metrics.json`、`feedback.json`、`search_history.json`、`planning_history.json`、`secret.key`、`auto_cases.json`、`custom_cases.json`（後台自訂案例）、`links.json`（對外連結）、`courses.json`（後台課程覆寫）、`credit_grants.json`（積分發放紀錄）、`mcp_skills.json`（外掛 MCP 技能清單）、`settings.json`（後台設定，**含 NVIDIA／搜尋 API 金鑰**）、`backups/`（後台備份快照目錄，每份備份一個 JSON 檔） |
-| `ARCHCORE_AUTO_CASES` | `on` | `on`／`off`：是否啟用定時自動新增案例（擁有者手動按鈕不受此開關影響） |
-| `ARCHCORE_AUTO_CASE_INTERVAL_MIN` | `1440` | 自動新增間隔（分鐘）；`1440` = 每日 1 筆，可為小數 |
+| `ARCHCORE_DATA_DIR` | `./data/runtime`（相對於專案根目錄） | JSON 執行期資料目錄：`users.json`、`metrics.json`、`feedback.json`、`search_history.json`、`planning_history.json`、`secret.key`、`auto_cases.json`、`custom_cases.json`（後台自訂案例）、`links.json`（對外連結）、`courses.json`（後台課程覆寫）、`credit_grants.json`（積分發放紀錄）、`mcp_skills.json`（外掛 MCP 技能清單）、`settings.json`（後台設定，**含 NVIDIA／搜尋 API 金鑰**）、`backups/`（備份快照） |
 | `ARCHCORE_TRUST_PROXY` | `0` | 僅在受信任反向代理之後設為 `1`，讓速率限制改用 `X-Forwarded-For` |
-| `NVIDIA_API_KEY` | （空） | 設定後啟用 NVIDIA NIM 模型；留空則使用本地確定性引擎。金鑰只留在伺服器端，不會回傳瀏覽器或寫入日誌。**亦可改在後台「NVIDIA 模型」分頁儲存金鑰**（免重啟；後台設定優先於此環境變數） |
-| `NVIDIA_BASE_URL` | `https://integrate.api.nvidia.com/v1` | OpenAI 相容端點；自架 NIM 容器可改為 `http://<host>:8000/v1`（可在後台覆寫） |
-| `ARCHCORE_NVIDIA_MODEL`（別名 `NVIDIA_MODEL`） | `meta/llama-3.3-70b-instruct` | NVIDIA API 目錄中的模型 ID（任何 Chat 模型皆可；可在後台覆寫） |
-| `ARCHCORE_AI_ENABLED` | `auto` | `auto`：有金鑰（環境變數或後台）即啟用；`off`：即使有金鑰也強制使用本地引擎 |
-| `ARCHCORE_NVIDIA_TIMEOUT_MS` | `45000` | 上游請求逾時（毫秒，範圍 2000–180000） |
-| `ARCHCORE_NVIDIA_MAX_TOKENS` | `2048` | 總結／問答的回覆 token 上限（64–8192） |
-| `ARCHCORE_NVIDIA_PLAN_MAX_TOKENS` | `4096` | 策劃書生成的 token 上限（512–8192） |
-| `ARCHCORE_NVIDIA_THINKING` | `auto` | 思考型模型的 thinking 模式：`auto` 對 Qwen3／Qwen4／QwQ 等混合推理模型自動關閉（送出 `chat_template_kwargs.enable_thinking=false`，避免回覆全被推理佔用而空白）；`on` 保留模型預設；`off` 對所有模型一律送出關閉參數 |
+
+### 帳號與權杖密鑰（請勿提交版控）
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `ARCHCORE_OWNER_PASSWORD` | `owner-archcore`（會在啟動日誌警告） | `owner` 帳號的初始密碼，**僅在資料目錄尚無使用者時**建立，請在第一次啟動前設定 |
+| `ARCHCORE_SECRET` | 自動產生並存於資料目錄 `secret.key` | 登入權杖簽章密鑰（HMAC-SHA256）；容器／PaaS 建議明確設定長隨機值（例如 `openssl rand -hex 32`），重新部署後工作階段才不會失效 |
+
+### 自動案例擴充
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `ARCHCORE_AUTO_CASES` | `on` | `on`／`off`：是否啟用定時自動新增案例（擁有者手動按鈕不受此開關影響） |
+| `ARCHCORE_AUTO_CASE_INTERVAL_MIN` | `1440` | 自動新增間隔（分鐘，可為小數）；`1440` = 每日 1 筆 |
+
+### NVIDIA 模型（選用；留空即本地確定性引擎）
+
+金鑰只留在伺服器端，不會回傳瀏覽器或寫入日誌；**亦可改在後台「NVIDIA 模型」分頁儲存**（免重啟，後台設定優先於本節變數）。
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `NVIDIA_API_KEY` | （空） | 設定後啟用 NVIDIA NIM 模型（OpenAI 相容 `/chat/completions`） |
+| `NVIDIA_BASE_URL` | `https://integrate.api.nvidia.com/v1` | 端點；自架 NIM 容器可改為 `http://<host>:8000/v1`（可在後台覆寫） |
+| `ARCHCORE_NVIDIA_MODEL`（別名 `NVIDIA_MODEL`） | `meta/llama-3.3-70b-instruct` | 模型 ID（任何 Chat 模型皆可；可在後台覆寫） |
+| `ARCHCORE_AI_ENABLED` | `auto` | `auto`：有金鑰（環境變數或後台）即啟用；`off`：強制本地引擎 |
+| `ARCHCORE_NVIDIA_TIMEOUT_MS` | `45000` | 上游請求逾時（毫秒，2000–180000） |
+| `ARCHCORE_NVIDIA_MAX_TOKENS` | `2048` | 總結／問答回覆上限（64–8192） |
+| `ARCHCORE_NVIDIA_PLAN_MAX_TOKENS` | `4096` | 策劃書生成上限（512–8192） |
+| `ARCHCORE_NVIDIA_THINKING` | `auto` | `auto` 對 Qwen3／Qwen4／QwQ 自動送出 `chat_template_kwargs.enable_thinking=false`；`on` 保留預設；`off` 對所有模型送出關閉參數 |
+
+### 網路搜尋（免金鑰預設；付費供應商需金鑰）
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `ARCHCORE_SEARCH_PROVIDER`（別名 `SEARCH_PROVIDER`） | （空 → 依序偵測） | `tavily`／`brave`／`serper`／`bing`（需金鑰）或**免金鑰** `duckduckgo`／`wikipedia`；未設定時先選第一個有環境金鑰的供應商，否則用免金鑰 `duckduckgo`。後台「網路搜尋」分頁設定優先 |
+| `TAVILY_API_KEY` | （空） | Tavily 金鑰（只寫不讀，僅顯示是否已設定；亦可在後台儲存） |
+| `BRAVE_SEARCH_API_KEY`（別名 `BRAVE_API_KEY`） | （空） | Brave 金鑰 |
+| `SERPER_API_KEY` | （空） | Serper 金鑰 |
+| `BING_SEARCH_V7_SUBSCRIPTION_KEY`（別名 `BING_API_KEY`） | （空） | Bing 金鑰 |
+| `ARCHCORE_SEARCH_BASE_URL`（別名 `SEARCH_BASE_URL`） | 各供應商預設端點 | 覆寫端點（自架 proxy／測試）；後台設定可再覆寫 |
+| `ARCHCORE_SEARCH_TIMEOUT_MS`（別名 `SEARCH_TIMEOUT_MS`） | `15000` | 搜尋逾時（毫秒，2000–60000） |
+
+### 日誌、指標與追蹤
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
 | `ARCHCORE_LOG_LEVEL` | `info` | 結構化日誌最低層級：`debug`／`info`／`warn`／`error` |
-| `ARCHCORE_LOG_BUFFER` | `500` | 後台「系統日誌」記憶體環形緩衝區容量（50–5000 筆） |
-| `ARCHCORE_LOG_FORMAT` | `pretty` | 設為 `json` 時每行輸出一個 JSON 物件（便於日誌收集器）；預設為人類可讀格式 |
-| `ARCHCORE_SLOW_REQUEST_MS` | `1500` | 請求耗時達此毫秒數即視為慢請求：日誌加註 ` (slow)`、層級升為 `warn`（`meta.slow: true`） |
+| `ARCHCORE_LOG_FORMAT` | `pretty` | `1`／`true`／`yes`／`json` 時每行輸出一個 JSON 物件（便於日誌收集器） |
+| `ARCHCORE_LOG_BUFFER` | `500` | 後台「系統日誌」記憶體環形緩衝容量（50–5000 筆） |
+| `ARCHCORE_SLOW_REQUEST_MS` | `1500` | 達此毫秒即標 `(slow)` 且層級升 `warn`（`meta.slow: true`） |
 | `ARCHCORE_METRICS` | `on` | 設為 `off` 關閉 `GET /metrics`（回應 404 `NOT_FOUND`） |
-| `ARCHCORE_METRICS_TOKEN` | （空） | 設定後 `/metrics` 需帶 `Authorization: Bearer <token>` 或 `X-Metrics-Token` 標頭（以 SHA-256 雜湊定時比較；權杖永不寫入日誌或啟動訊息） |
-| `ARCHCORE_OTEL_ENDPOINT` | （空） | 設定後啟用 OpenTelemetry 追蹤，以 OTLP/HTTP（JSON）匯出至該 URL（例：`http://otel-collector:4318/v1/traces`）；留空則不匯出。URL 內嵌的帳密會自顯示字串移除 |
-| `ARCHCORE_OTEL_SERVICE_NAME` | `archcore` | 匯出 span 的 `service.name` 資源屬性 |
-| `ARCHCORE_OTEL_HEADERS` | （空） | 匯出請求附加的標頭，逗號分隔的 `key=value`（例：`authorization=Bearer <token>,x-tenant=prod`）；標頭值永不寫入日誌 |
-| `ARCHCORE_OTEL_SAMPLE_RATIO` | `1` | 追蹤取樣比例（0–1） |
+| `ARCHCORE_METRICS_TOKEN` | （空） | 設定後 `/metrics` 需帶 `Authorization: Bearer <token>` 或 `X-Metrics-Token`（SHA-256 定時安全比較；永不寫入日誌） |
+| `ARCHCORE_OTEL_ENDPOINT` | （空） | 設定後以 OTLP/HTTP（JSON）匯出追蹤至該 URL（如 `http://otel-collector:4318/v1/traces`）；URL 內嵌帳密會在顯示字串中移除 |
+| `ARCHCORE_OTEL_SERVICE_NAME` | `archcore` | 匯出 span 的 `service.name` |
+| `ARCHCORE_OTEL_HEADERS` | （空） | 匯出請求附加標頭（逗號分隔 `key=value`）；標頭值不寫入日誌 |
+| `ARCHCORE_OTEL_SAMPLE_RATIO` | `1` | 取樣比例（0–1） |
 | `ARCHCORE_OTEL_FLUSH_MS` | `5000` | 批次匯出間隔（毫秒，下限 100） |
 | `ARCHCORE_OTEL_TIMEOUT_MS` | `3000` | 單次匯出逾時（毫秒） |
-| `ARCHCORE_SEARCH_PROVIDER`（別名 `SEARCH_PROVIDER`） | （空 → 依序偵測） | 網路搜尋供應商：`tavily`／`brave`／`serper`／`bing`（需金鑰）或 **免金鑰** `duckduckgo`／`wikipedia`。未設定時：先選第一個有環境金鑰的供應商，否則用免金鑰的 `duckduckgo`。後台「網路搜尋」分頁的設定優先於此變數 |
-| `TAVILY_API_KEY`／`BRAVE_SEARCH_API_KEY`（別名 `BRAVE_API_KEY`）／`SERPER_API_KEY`／`BING_SEARCH_V7_SUBSCRIPTION_KEY`（別名 `BING_API_KEY`） | （空） | 各付費搜尋供應商的金鑰；只留在伺服器端，任何 API 與日誌都不回傳內容（僅顯示「已設定／未設定」）。亦可改在後台儲存 |
-| `ARCHCORE_SEARCH_BASE_URL`（別名 `SEARCH_BASE_URL`） | 各供應商預設端點 | 覆寫搜尋端點（自架 proxy 或測試用）；後台設定可再覆寫 |
-| `ARCHCORE_SEARCH_TIMEOUT_MS` | `15000` | 搜尋請求逾時（毫秒，2000–60000） |
-| `ARCHCORE_MCP_ALLOW_PRIVATE` | `0` | 設為 `1` 才允許外掛 MCP 技能指向本機／私有網段端點（僅供內部網路或測試；公開部署請保持關閉以防 SSRF） |
+
+### 外部服務整合
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `GOOGLE_MAPS_EMBED_KEY` | （空） | Google Maps 嵌入金鑰，經 `GET /api/site/map` 回傳給前端；留空則地圖區塊不顯示嵌入式地圖 |
+| `ARCHCORE_WEATHER_URL` | `https://api.open-meteo.com/v1/forecast` | 天氣端點覆寫（自架或測試替身） |
+| `ARCHCORE_MCP_ALLOW_PRIVATE` | `0` | 設為 `1` 才允許外掛 MCP 技能指向本機／私有網段（僅供內部／測試；公開部署請保持關閉以防 SSRF） |
+
+### 測試與工具（僅供開發）
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `ARCHCORE_URL` | `http://localhost:4173` | smoke 測試目標站點（`node tests/smoke-*.mjs <url>` 亦可） |
+| `ARCHCORE_TEST_PORT` | `4391` | `tests/run-smoke.mjs` 暫存伺服器埠 |
+| `ARCHCORE_QA_PORT` | `4392` | `scripts/qa-gate.mjs` 暫存伺服器埠 |
+| `ARCHCORE_TEST_MOCK_PORT` | （各測試自訂） | mock 上游的起始埠（`smoke-nvidia`／`smoke-admin-console` 等） |
+| `ARCHCORE_LH` | — | 設為 `1` 時 QA 閘門啟用 Lighthouse（等同 `--lighthouse`） |
 
 ---
-
 ## NVIDIA 模型接入 / NVIDIA NIM integration
 
 平台內建一層 **NVIDIA NIM** 供應器（OpenAI 相容的 `/chat/completions`），用於提升生成內容的品質；檢索、排序、案例評分、知識圖譜與配圖仍由本地引擎完成。**未設定 `NVIDIA_API_KEY` 時完全不發出外部請求**，所有功能與原本的本地模式一致。
