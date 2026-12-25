@@ -455,13 +455,7 @@ archcore/
 
 - `lighthouserc.json` 以 `npx --yes @lhci/cli@0.17.0` 執行（版本釘選、不加入專案依賴）；`autorun` 自行啟動 `node server.mjs`（4173 埠，等待啟動訊息），以桌面 preset、headless Chrome 對 `/` 與 `/#/atlas` 各量測 3 次取中位數，報告輸出到 `.lighthouseci/`（已列入 `.dockerignore`）。執行時建議加上 `ARCHCORE_AUTO_CASES=off ARCHCORE_AI_ENABLED=off`，避免背景排程或外部模型呼叫干擾量測。
 - 斷言：`performance`／`accessibility`／`best-practices` ≥ 0.9、`seo` ≥ 0.8（warn）；LCP ≤ 2.5 s、CLS ≤ 0.1、TBT ≤ 200 ms（error）；FCP ≤ 1.8 s（warn）。另略過與單頁應用無關的 `canonical`、`robots-txt`、`is-crawlable`、`valid-source-maps` 稽核。
-- 實測（2026-12-17，3 次中位數；括號為三次範圍；數值依機器負載而異）：
-
-| 頁面 | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS |
-|---|---|---|---|---|---|---|---|---|
-| `/` | 100（97–100） | 100 | 100 | 100 | 530 ms | 646 ms | 0 ms（0–134） | 0 |
-| `/#/atlas` | 100 | 100 | 100 | 100 | 367 ms | 597 ms | 0 ms（0–10） | 0 |
-
+- 最新實測與分數下限見下方「測試 / Tests → 效能實測」；此節只保留歷史調校紀錄。
 - 調校期間修正的兩個問題：
   - **`#/atlas` 版面位移（CLS 0.342）**：延遲載入的視圖渲染前，頁尾會先出現在首屏、渲染後再被往下推。`public/css/layout.css` 為 `.view` 加上 `min-height: calc(100vh - var(--nav-h))`，頁尾永遠不落入第一屏，CLS 降為 0。
   - **章節清單序號對比不足（accessibility 96）**：章節代表色用於地圖圓點很合適，但當成小字放在淺色卡面（`#fbfaf6`）上達不到 WCAG AA 4.5:1。`public/js/views/atlas.js` 改以 `readableColor()` 將原始章節色逐步往可讀墨色混合，輸出 `--ch-ink`（淺色卡面用）與 `--ch-on`（深色選取列用）兩個 CSS 變數，確保 14 個章節色在兩種底色都 ≥ 4.6:1。
@@ -525,16 +519,105 @@ npm run test:observability  # 可觀測性與靜態資源端對端（自帶三�
 npm run test:i18n           # 多語系檢核（靜態分析字典與原始碼＋輔助函式執行期斷言；不需伺服器）
 npm run test:credits-mcp    # 積分制度、免金鑰網路搜尋與 MCP 技能端對端（自帶伺服器＋本機 mock 搜尋／MCP 端點：4194／4195 埠＋暫存資料目錄）
 npm run perf:budget         # Bundle 預算與離線／零依賴檢查（唯讀）
-npm run qa                  # QA 品質閘門：八項檢查一次跑完（自帶暫存伺服器：4392 埠＋暫存資料目錄，不影響正式資料）
-npm run qa:static           # QA 品質閘門靜態版：語法／金鑰／授權／i18n／a11y／行動版／預算（不需伺服器、約 30 秒）
-npm run perf:lighthouse     # Lighthouse CI（npx @lhci/cli@0.17.0；自動啟動 4173 埠伺服器，報告寫入 .lighthouseci/）
+npm run qa                  # QA 品質閘門：九項檢查一次跑完（自帶暫存伺服器：4392 埠＋暫存資料目錄，不影響正式資料）
+npm run qa:static           # QA 品質閘門快速版：略過測試與 Lighthouse（約 30 秒）
+npm run qa:lh               # QA 品質閘門＋Lighthouse（= npm run qa -- --lighthouse）
+npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報告寫入 .lighthouseci/）
 # 不佔用 4173 的 API／策劃驗證：node tests/run-smoke.mjs tests/smoke-api.mjs 4391（或 tests/smoke-planning.mjs 4392）
 # 自訂站點：node tests/smoke-api.mjs https://your-host  或設定 ARCHCORE_URL
 ```
 
-**QA 品質閘門（`npm run qa`）**：一鍵執行九項檢查並以非零結束碼回報失敗，適合作為提交前或部署前的單一關卡。①**語法**：全部 `.mjs`／`.js` 模組以 `node --check` 逐一解析；②**金鑰**：掃描所有版控文字檔，偵測 NVIDIA／OpenAI／AWS／GitHub／Google 金鑰與私鑰標頭；③**授權**：每筆上架案例皆有允許清單內的授權與資料來源、策劃池 121 筆在預設值補齊後可通過 `validateCase`、作者署名存在；④**多語系**：呼叫 `smoke-i18n` 確認繁中／英文鍵完全對齊；⑤**靜態無障礙**：`<html lang>`、跳至內容連結、`<main>` 地標、`aria-live`、viewport 可縮放、所有 `<img>`（HTML 字串與 `h("img")`）皆有 `alt`、`svgIcon` 具 `aria-hidden`、導覽鈕具 `aria-expanded`／`aria-label`；⑥**行動版**：`width=device-width`、未停用縮放、`layout.css` 具響應式媒體查詢、CSS 斷點數 ≥ 8；⑦**效能預算**：呼叫 `perf-budget` 檢查九項 bundle 預算與零外部依賴；⑧**Lighthouse（選用）**：加 `--lighthouse`（或 `npm run qa:lh`）時以 `npx @lhci/cli@0.17.0` 對 `/` 與 `/#/atlas` 各量測 3 次，除 LHCI 的 LCP／CLS／TBT error 斷言外，閘門另強制四類分數下限（效能／無障礙／最佳實務 ≥ 0.9、SEO ≥ 0.8，任一 URL 低於即 FAIL），量測用暫存資料目錄並先清除舊報告；預設 SKIP（需 npx 下載與本機 Chrome，約 2–3 分鐘）；⑨**測試**：以暫存資料目錄啟動一次性伺服器（4392 埠），執行 `tests/smoke-*.mjs` 全部 42 檔並彙整通過數。`npm run qa:static` 略過第 ⑨ 項。閘門亦經負向驗證：注入假 `nvapi-` 金鑰時第 ② 項會 FAIL 並以結束碼 1 回報；bundle 超標時第 ⑦ 項會 FAIL。**GitHub Actions CI**（`.github/workflows/ci.yml`）在每次推送 `main` 與 Pull Request 時以單一 `QA gate` job 執行 `npm run qa -- --lighthouse`（Node 24、零安裝、25 分鐘逾時），與本機結果一致。
+### 自動化閘門與 CI
 
-驗證結果（2026-12-18，Node v24.13.0）：八組測試全數通過（`smoke-autocases` 33 項、`smoke-api` 61 項〔以 `tests/run-smoke.mjs` 暫存資料目錄代跑〕、`smoke-planning` 32 項〔同上〕、`smoke-nvidia` 51 項、`smoke-admin-console` 378 項、`smoke-observability` 50 項、`smoke-i18n` 48 項、`smoke-credits-mcp` 112 項）。`smoke-credits-mcp` 以本機 mock 搜尋與 MCP 端點驗證：註冊贈 200 點、各 AI 端點依定價實際扣點與 `402 INSUFFICIENT_CREDITS`、擁有者調價即時生效與還原、積分發放加點／刪除沖回與 0 下限、DuckDuckGo／Wikipedia 免金鑰解析與 `keySource: keyless`、金鑰供應商未設金鑰時停用、內建 MCP 工具（課程、師資、學程、介紹、案例）呼叫、外掛 MCP 技能建立、端點驗證（私有網段封鎖）、`tools/list`、`tools/call`、逾時與錯誤碼、停用與重啟保留。`smoke-observability` 以三台暫存資料目錄的伺服器驗證：靜態資源的 Brotli／gzip 協商、`Vary`、強 ETag 與 `304`、`HEAD`、CSP 保留；`X-Request-Id` 沿用與產生；以本機 mock OTLP collector 驗證 span 的 `traceparent` 沿用、名稱、屬性與批次送出；`/metrics` 的指標內容、權杖保護（401）與 `ARCHCORE_METRICS=off`（404）；結構化日誌的 `reqId`、慢請求標記與金鑰不外洩。`smoke-i18n` 不需伺服器，以靜態分析驗證：30 份字典皆可解析、繁中／英文各 1,418 鍵完全對齊、無重複鍵與空值、`{placeholder}` 兩側一致、英文值不含全形標點（僅語言切換鈕與智能體中文名為允許例外）、1,252 處 `t()` 字面引用與 28 個動態鍵前綴、11 組有限列舉皆可解析，且字典以外的渲染程式碼不再殘留全形「：」與「（）」；再以模擬 DOM 執行 `t()`／`addDict()`／`errText()`／`pick()`／`setLang()`／`localeCode()`／`colon()`／`parens()`（含英文單複數選行），確認切換英文後 `<html lang>` 與日期／數字地區格式同步切換。另以實際瀏覽器（開發伺服器、新註冊帳號）走查：首頁、知築經緯五個分頁（關聯圖譜、課程、學程、師資、學院介紹）、關於平台（MCP 技能清單）、繪真見築、智能策劃、登入與註冊；註冊後頁首積分顯示 200，課程問答扣 1 點（200→199）、策劃書生成扣 10 點（199→189），非擁有者進入後台會被導回 `#/home`；英文介面切換後 UI 無全形標點（逢甲官方中文資料保留原文）、無未翻譯的鍵、主控台無錯誤；500px 窄視窗無橫向溢出。`npm run perf:budget` 九項預算全部通過且零外部依賴；`npm run perf:lighthouse` 全部斷言通過（分數見上方「效能與可觀測性」）。`smoke-autocases` 涵蓋 42 筆池檢核、排程自動新增、手動新增、中／英文檢索命中新案例、知識圖譜與圖譜清單更新、程序圖像、重啟還原、`ARCHCORE_AUTO_CASES=off` 停用等。`smoke-nvidia` 以本機模擬的 OpenAI 相容端點（不連外網、不需要真實金鑰）驗證：啟用時的總結／三個智能體問答／策劃書與追問串流、NDJSON 事件與 `engine`／`model` 欄位、金鑰不外洩、上游 5xx 與逾時失敗自動退回本地結果、未設定金鑰與 `ARCHCORE_AI_ENABLED=off` 時零外部請求。`smoke-admin-console` 同樣以本機 mock NVIDIA 端點驗證：後台 API 的權限閘門（未登入 401／非管理員 403）、模組註冊清單、自訂案例（格式驗證、自動編號、即時納入檢索／全球圖譜／歷史圖譜、重啟還原、移除後快取失效、內建案例不可刪除）、外部連結（網址驗證、排序、停用、持久化）、後台 NVIDIA 設定（格式驗證、覆寫環境變數、金鑰不回傳也不入日誌、重啟保留、清除後回落環境變數或本地引擎、`ARCHCORE_AI_ENABLED=off` 優先）、知築經緯課程（新增／編輯／刪除課程、重要課程與知識圖譜邊、課程問答即時反映、重啟還原、還原內建方案、匯出／整批匯入與原子性驗證、權限與審計日誌）、使用者管理（清單去識別化、搜尋與角色篩選、停用／啟用即撤銷既有權杖、`ACCOUNT_DISABLED` 登入拒絕、重設密碼使舊密碼與舊權杖失效、刪除、管理員與自己帳號受保護）、積分發放（驗證金額、未知帳號 404、紀錄新增／列出／刪除、發放即時提高餘額 200→450 與刪除沖回 450→200 且不低於 0）、積分定價（讀取、覆寫、非法值驗證、還原預設）、網路搜尋（免金鑰／金鑰供應商切換、金鑰只寫不讀、測試搜尋、清除金鑰回落）、後台 MCP 端點的擁有者權限閘門、系統日誌（環形緩衝、層級／分類／關鍵字篩選、非法層級 400、清空與審計、日誌中不出現任何搜尋或管理金鑰）、備份與還原（建立快照、附件下載標頭、還原後使用者／連結／課程一致、`pre-restore` 安全快照、`restartRequired`、匯入格式與版本驗證、拒絕 `settings` 與路徑穿越、刪除、`settings.json` 還原前後位元組完全相同）。另以實際瀏覽器（隔離的暫存資料目錄＋本機 mock NVIDIA 端點）走查後台各分頁：新增自訂案例、新增外部連結並確認顯示於「關於平台」、儲存金鑰→測試連線→取得模型清單→清除金鑰、英文介面切換，以及 375px 寬度下後台表單改為單欄、表格可橫向捲動。**未以真實 `NVIDIA_API_KEY` 對 NVIDIA 雲端 API 實測**——首次設定真實金鑰後，請在後台按「測試連線」確認。
+- `npm run qa`：九項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-25，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **16 檔／42 項測試全過**。
+- `npm run qa:lh`（或 `npm run qa -- --lighthouse`）：加上 Lighthouse——`npx @lhci/cli@0.17.0`、桌面 preset、`/` 與 `/#/atlas` 各量測 3 次取中位數；除 LHCI 的 LCP／CLS／TBT error 斷言外，閘門另強制四類分數下限（效能／無障礙／最佳實務 ≥ 0.90、SEO ≥ 0.80），量測伺服器用暫存資料目錄並先清除舊報告。
+- **GitHub Actions CI**（`.github/workflows/ci.yml`）：推送 `main` 與 Pull Request 時以單一 `QA gate` job 執行 `npm run qa -- --lighthouse`（Node 24、零安裝、25 分鐘逾時）。最近執行 run `51723337899` success（約 2 分鐘）。
+- 閘門經負向驗證：注入假 `nvapi-` 金鑰時「金鑰」項 FAIL 並回結束碼 1；bundle 超標時「效能預算」項 FAIL。
+
+| # | 檢查 | 內容 |
+|---|---|---|
+| ① | 語法 | 全部 `.mjs`／`.js` 模組以 `node --check` 逐一解析 |
+| ② | 金鑰 | 掃描版控文字檔：NVIDIA／OpenAI／AWS／GitHub／Google 金鑰與私鑰標頭 |
+| ③ | 授權 | 上架案例皆具允許清單授權與資料來源；121 筆策劃池補預設後通過 `validateCase`；作者署名存在 |
+| ④ | 多語系 | 繁中／英文鍵完全對齊（呼叫 `smoke-i18n`） |
+| ⑤ | 無障礙 | `<html lang>`、skip link、`<main>`、`aria-live`、可縮放 viewport、所有圖片 `alt`、圖示 `aria-hidden`、導覽 `aria-expanded` |
+| ⑥ | 行動版 | `width=device-width`、未停用縮放、`layout.css` 具響應式查詢、CSS 斷點數 ≥ 8 |
+| ⑦ | 效能預算 | 九項 bundle 預算＋零外部依賴／離線檢查（`perf-budget`） |
+| ⑧ | Lighthouse | 選用（`--lighthouse`）：四類分數下限＋LCP ≤ 2.5 s／CLS ≤ 0.1／TBT ≤ 200 ms |
+| ⑨ | 測試 | 以暫存資料目錄啟動一次性伺服器（4392 埠），執行 `tests/smoke-*.mjs` 全數 |
+
+### 測試套件一覽（`tests/`，16 檔／42 項）
+
+| 檔案 | 型態 | 範圍 |
+|---|---|---|
+| `smoke-api.mjs` | 需伺服器 | 公開 API、案例檢索、圖像、統計與健康檢查 |
+| `smoke-planning.mjs` | 需伺服器 | 策劃串流六章文件、六張圖面、平面圖／房間排程、估價 API 與目錄、室內詞彙 |
+| `smoke-autocases.mjs` | 自帶伺服器 | 策劃池自動加入、排程、手動新增、重啟還原、停用開關 |
+| `smoke-nvidia.mjs` | 自帶 mock | NVIDIA 串流、`engine`／`model` 欄位、逾時與 5xx 回退本地 |
+| `smoke-admin-console.mjs` | 自帶 mock | 後台權限、案例／連結／課程／金鑰／使用者／積分／日誌／備份 |
+| `smoke-observability.mjs` | 自帶三台 | 靜態快取與 CSP、`X-Request-Id`、OTLP span、`/metrics`、結構化日誌 |
+| `smoke-credits-mcp.mjs` | 自帶 mock | 積分定價與扣點、免金鑰搜尋、MCP 技能與 `tools/call` |
+| `smoke-i18n.mjs` | 純函式 | 字典對齊、佔位符、全形標點、`t()` 引用與輔助函式 |
+| `smoke-floorplan.mjs` | 純函式 | 平面圖排布、房間排程（INT-06）、GLTF 幾何、室內類型 |
+| `smoke-case-provenance.mjs` | 純函式 | DATA-01 來源／授權／空間類型／材質／色彩欄位驗證 |
+| `smoke-color-palette.mjs` | 純函式 | INT-04 色板：編輯色、程序衍生、與圖像一致 |
+| `smoke-estimate.mjs` | 純函式 | EST 估價：分項合計、區間、係數、目錄與限值一致 |
+| `smoke-class-mode.mjs` | 純函式 | CLS 班級：年級解析、學期分組、學分統計、五學程資料完整性 |
+| `smoke-climate-utils.mjs` | 純函式（`node:test`） | 日照、遮陽深度、雨水回收計算 |
+| `smoke-climate.mjs` | 純函式（`node:test`） | 氣候頁邏輯與 CWA 雨量基準 |
+| `smoke-site.mjs` | 純函式＋外網（`node:test`） | 地圖路由與天氣端點（open-meteo） |
+
+### 效能實測（2026-12-25）
+
+Bundle（`npm run perf:budget`，九項預算全過、離線／零依賴 PASS）：
+
+| 項目 | Brotli | Gzip | Brotli 預算 |
+|---|---|---|---|
+| 初始 JS（app.js 靜態閉包，10 檔） | 36.3 KiB | 39.6 KiB | 48 KiB（76%） |
+| 全部 JS（含 43 個延遲載入模組） | 207.4 KiB | 225.2 KiB | 220 KiB（94%） |
+| CSS bundle `/css/app.css`（6 檔合併） | 22.8 KiB | 25.1 KiB | 25 KiB（91%） |
+| 最大單一 JS 模組 | 10.6 KiB | — | 32 KiB（33%） |
+| `index.html` | 0.6 KiB | 0.7 KiB | 2 KiB（30%） |
+
+Lighthouse（桌面 preset、每頁 3 次中位數）：
+
+| 頁面 | 效能 | 無障礙 | 最佳實務 | SEO | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 1.00 | 1.00 | 1.00 | 1.00 | 605 ms | 728 ms | 0 ms | 0 |
+| `/#/atlas` | 1.00 | 1.00 | 1.00 | 1.00 | 368 ms | 534 ms | 0 ms | 0 |
+
+效能分數隨機器負載在 0.92–1.00 間變動（閘門下限 0.90）；數值依機器而異。
+
+### 手動走查紀錄
+
+<details>
+<summary>歷次瀏覽器走查（2026-12-17 ～ 2026-12-25）</summary>
+
+**2026-12-18（開發伺服器＋新註冊帳號）**
+
+- 首頁、知築經緯五分頁（關聯圖譜、課程、學程、師資、學院介紹）、關於平台、繪真見築、智能策劃、登入與註冊；註冊贈 200 點，課程問答扣 1 點、策劃生成扣 10 點；非擁有者進後台被導回 `#/home`。
+- 英文介面切換後 UI 無全形標點（逢甲官方中文資料保留原文）、無未翻譯鍵、主控台無錯誤；500px 窄視窗無橫向溢出。
+- 後台各分頁（隔離暫存資料＋mock NVIDIA）：新增自訂案例、外部連結顯示於關於平台、金鑰測試連線與清除、英文切換、375px 下單欄與表格橫向捲動。
+
+**2026-12-24 ～ 12-25（後續工單）**
+
+- 全球圖譜：色彩板列（編輯代表色／由圖像調色衍生標示、點擊複製 HEX）、詳情面板的資料來源與授權列。
+- 首頁 3D demo：房間面積表（逐層房名＋m²、淨面積、效率），建築與室內方案切換即時更新。
+- 智能策劃：住宅室內 brief 產出室內專屬文件（空間條件、房間比例、概念造價），圖面 URL 帶室內 prog／condition，圖說改談空間條件。
+- `/estimate`：API 驅動（載入目錄後每次互動呼叫一次 `estimate.json`），數字與引擎一致、分項占比隨 scope 切換。
+- `/class`：學程×年級課程表、投影模式（隱藏介面並放大字級）、列印樣式、0 學分必修如實呈現。
+- 以上每頁變更皆檢查主控台無錯誤。
+
+</details>
+
+### 已知限制
+
+- **未以真實 `NVIDIA_API_KEY` 對 NVIDIA 雲端 API 實測**——首次設定真實金鑰後，請在後台按「測試連線」確認。
+- **估價單價為站內示範假設**（`lib/estimate.mjs` 的 `ESTIMATE_PROGRAMS`），非市場報價；Q3 確立正式價格來源後只需改該表（前端與策劃書引用同一 API 來源）。
+- **室內案例 A101–A121** 在正式站需待自動加入排程逐件進入館藏；在此之前室內 brief 的案例推薦會以建築案例代替。
+- **`smoke-site` 天氣測試** 連外 open-meteo：CI runner 有網路可通過，服務中斷或限流時該項會轉紅。
+- **Lighthouse 效能分數** 隨機器負載在 0.92–1.00 間變動，閘門下限 0.90。
+- Q1（內容授權）、Q2（班級配額）、Q3（估價核實）、Q4（學生資料）仍待確認；目前以免登入與不收集資料的設計避開這些依賴。
 
 ---
 
