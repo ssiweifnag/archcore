@@ -22,6 +22,12 @@ addDict({
     "av.entry.plan.d": "向 AI 設計助理描述你的設計任務，系統以五個串流階段產出：設計要點、關鍵詞、參考案例、六段式策劃書與案例圖片集。",
     "av.entry.plan.cta": "開始策劃",
     "av.entry.plan.tag": "五步串流 · 可深化 · 可匯出",
+    "av.entry.climate.t": "基地氣候工具", "av.entry.climate.d": "日照軌跡、遮陽深度與雨水回收試算，純前端計算、不扣積分。",
+    "av.entry.climate.cta": "打開工具",
+    "av.entry.estimate.t": "造價估算工具", "av.entry.estimate.d": "依類型、面積、品質與基地條件即時估算概念造價；結果與策劃書引用同一組數字。",
+    "av.entry.estimate.cta": "開始估算",
+    "av.entry.class.t": "班級模式", "av.entry.class.d": "學程×年級課程表與投影版面，適合課堂投影與全班共用。",
+    "av.entry.class.cta": "進入班級模式",
     "av.flow.t": "一個典型的工作流程",
     "av.flow.s1": "描述需求", "av.flow.s2": "檢索與篩選", "av.flow.s3": "比較與總結", "av.flow.s4": "生成策劃書",
     "av.overview.t": "館藏總覽",
@@ -58,6 +64,12 @@ addDict({
     "av.entry.plan.d": "Describe your design task to the AI assistant and receive five streamed stages: design points, keywords, reference cases, a six-part planning brief and an image gallery.",
     "av.entry.plan.cta": "Start planning",
     "av.entry.plan.tag": "5 streaming steps · refine · export",
+    "av.entry.climate.t": "Site climate tools", "av.entry.climate.d": "Sun-path, shading-depth and rainwater-harvest estimates — computed in the browser, no credits.",
+    "av.entry.climate.cta": "Open the tool",
+    "av.entry.estimate.t": "Cost estimate tool", "av.entry.estimate.d": "Instant concept-cost estimates from type, area, quality and site — the same figures the planning brief quotes.",
+    "av.entry.estimate.cta": "Run an estimate",
+    "av.entry.class.t": "Class mode", "av.entry.class.d": "Programme-by-year course tables with a projection-friendly layout for the whole class.",
+    "av.entry.class.cta": "Enter class mode",
     "av.flow.t": "A typical workflow",
     "av.flow.s1": "Describe the need", "av.flow.s2": "Retrieve & filter", "av.flow.s3": "Compare & summarise", "av.flow.s4": "Generate the brief",
     "av.overview.t": "Library overview",
@@ -129,7 +141,10 @@ function renderHome(mount) {
       h("div", { class: "credit-bar" }, h("span", { style: "width:100%" })),
       h("div", { class: "credit-quick" },
         h("a", { href: "#/history" }, t("av.quick.history")),
-        h("a", { href: "#/zhizhu" }, t("av.quick.zhizhu"))
+        h("a", { href: "#/zhizhu" }, t("av.quick.zhizhu")),
+        h("a", { href: "#/tools/climate" }, t("av.entry.climate.t")),
+        h("a", { href: "#/estimate" }, t("av.entry.estimate.t")),
+        h("a", { href: "#/class" }, t("av.entry.class.t"))
       )
     )
   );
@@ -148,6 +163,27 @@ function renderHome(mount) {
       h("h2", null, t("av.entry.plan.t")),
       h("p", null, t("av.entry.plan.d")),
       h("span", { class: "go" }, t("av.entry.plan.cta"), " ", h("span", { "aria-hidden": "true" }, "→"))
+    ),
+    h("a", { class: "av-entry climate", href: "#/tools/climate" },
+      h("div", { class: "ico" }, svgIcon(ICONS.globe, 30)),
+      h("div", { class: "tag" }, t("av.entry.climate.cta")),
+      h("h2", null, t("av.entry.climate.t")),
+      h("p", null, t("av.entry.climate.d")),
+      h("span", { class: "go" }, t("av.entry.climate.cta"), " ", h("span", { "aria-hidden": "true" }, "→"))
+    ),
+    h("a", { class: "av-entry estimate", href: "#/estimate" },
+      h("div", { class: "ico" }, svgIcon(ICONS.cube, 30)),
+      h("div", { class: "tag" }, t("av.entry.estimate.cta")),
+      h("h2", null, t("av.entry.estimate.t")),
+      h("p", null, t("av.entry.estimate.d")),
+      h("span", { class: "go" }, t("av.entry.estimate.cta"), " ", h("span", { "aria-hidden": "true" }, "→"))
+    ),
+    h("a", { class: "av-entry class", href: "#/class" },
+      h("div", { class: "ico" }, svgIcon(ICONS.book, 30)),
+      h("div", { class: "tag" }, t("av.entry.class.cta")),
+      h("h2", null, t("av.entry.class.t")),
+      h("p", null, t("av.entry.class.d")),
+      h("span", { class: "go" }, t("av.entry.class.cta"), " ", h("span", { "aria-hidden": "true" }, "→"))
     )
   );
 

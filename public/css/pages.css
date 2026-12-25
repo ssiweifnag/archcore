@@ -212,6 +212,9 @@ table.data tr.selected{background:var(--accent-soft);}
 .ca-entry.atlas .ico{background:var(--accent-soft);color:var(--gold-700);}
 .av-entry.search .ico{background:var(--accent-soft);color:var(--gold-700);}
 .av-entry.plan .ico{background:var(--ok-bg);color:var(--ok);}
+.av-entry.climate .ico{background:var(--cobalt-100);color:var(--cobalt-600);}
+.av-entry.estimate .ico{background:#f7ead0;color:var(--gold-700);}
+.av-entry.class .ico{background:#e8f3ee;color:var(--ok);}
 .ca-entry .tag,.av-entry .tag{font-size:.72rem;letter-spacing:.1em;color:var(--gold-700);text-transform:uppercase;font-weight:600;}
 .ca-entry h2,.av-entry h2{font-size:1.6rem;margin:0;}
 .ca-entry p,.av-entry p{flex:1;margin:0 0 10px;color:var(--text-700);font-size:.93rem;line-height:1.78;}
