@@ -386,7 +386,7 @@ archcore/
 │   ├── css/                 # tokens · layout · components · pages · landing · zhizhu
 │   └── js/                  # app · router · i18n · ui · views/ · components/ · lib/ · lib/motion.js（Web Animations + IntersectionObserver 動態，尊重 prefers-reduced-motion）
 │       └── views/           # 各頁面；後台為 admin.js 殼層＋admin-cases／links／courses／ai／credits／search／mcp／users／grants／logs／backup／modules 面板
-├── tests/                   # smoke-autocases · smoke-api · smoke-planning · smoke-nvidia · smoke-admin-console · smoke-observability · smoke-i18n · smoke-credits-mcp（run-smoke.mjs 以暫存資料目錄代跑 smoke-api／smoke-planning）
+├── tests/                   # smoke-*（autocases · api · planning · nvidia · admin-console · observability · i18n · credits-mcp · floorplan · case-provenance · color-palette · estimate · class-mode 等；run-smoke.mjs 以暫存資料目錄代跑 smoke-api／smoke-planning，npm run qa 一鍵跑全套）
 ├── scripts/perf-budget.mjs  # Bundle 預算與零外部依賴檢查（npm run perf:budget）
 ├── scripts/qa-gate.mjs      # QA 品質閘門：語法／金鑰／授權／i18n／a11y／行動版／預算／完整測試（npm run qa）
 ├── lighthouserc.json        # Lighthouse CI 設定（npm run perf:lighthouse）

@@ -20,6 +20,7 @@ lazyRoute("/search", () => import("./views/search.js"), { title: { zh: "案例�
 lazyRoute("/planning", () => import("./views/planning.js"), { title: { zh: "智能策劃", en: "AI planning" } });
 lazyRoute("/tools/climate", () => import("./views/climate.js"), { title: { zh: "基地氣候工具", en: "Site climate tools" } });
 lazyRoute("/estimate", () => import("./views/estimate.js"), { title: { zh: "造價估算工具", en: "Cost estimate tool" } });
+lazyRoute("/class", () => import("./views/class.js"), { title: { zh: "班級模式", en: "Class mode" } });
 lazyRoute("/zhizhu", () => import("./views/zhizhu.js"), { title: { zh: "知築經緯", en: "ArchWeave" } });
 lazyRoute("/cross-history", () => import("./views/cross-history.js"), { title: { zh: "時空鑑築", en: "ChronoArch" } });
 lazyRoute("/history", () => import("./views/history.js"), { title: { zh: "歷史智能問答", en: "History Q&A" } });
@@ -132,6 +133,7 @@ function renderFooter() {
         { href: "/", label: t("nav.home") },
         { href: "/atlas", label: t("nav.atlas") },
         { href: "/tools/climate", label: t("footer.link.climate") },
+        { href: "/class", label: t("footer.link.class") },
         { href: "/about", label: t("footer.about") },
         { href: "/feedback", label: t("nav.feedback") }
       ]),

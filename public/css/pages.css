@@ -41,6 +41,39 @@
 .es-table tbody tr:last-child td{border-bottom:0;}
 .es-note{margin-top:12px;font-size:.78rem;line-height:1.7;color:var(--text-500);}
 @media (max-width:800px){.es-grid{grid-template-columns:1fr;}.es-stats{grid-template-columns:1fr 1fr;}}
+/* CLS class mode page */
+.cls-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:18px 0;}
+.cls-controls .field{flex:1;min-width:180px;}
+.cls-select{font-size:1rem;}
+.cls-print-btn{flex:0 0 auto;}
+.cls-summary{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 16px;background:#fff;border:1px solid var(--line-strong);border-radius:var(--radius);margin-bottom:18px;}
+.cls-summary b{font-size:1.15rem;color:var(--ink-900);}
+.cls-totals{font-size:.9rem;color:var(--text-700);font-variant-numeric:tabular-nums;}
+.cls-h{margin:22px 0 10px;font-size:1.3rem;}
+.cls-term:first-of-type .cls-h{margin-top:6px;}
+.cls-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line-strong);border-radius:var(--radius);overflow:hidden;font-size:1rem;}
+.cls-table th,.cls-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}
+.cls-table thead th{background:var(--paper-50);color:var(--text-500);font-size:.78rem;letter-spacing:.06em;}
+.cls-table th.num,.cls-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cls-table tbody tr:last-child td{border-bottom:0;}
+.cls-sub{display:block;font-size:.82rem;color:var(--text-500);margin-top:2px;}
+.cls-nature{white-space:nowrap;}
+.cls-agents{margin-top:26px;padding-top:18px;border-top:2px solid var(--line-strong);}
+.cls-agent-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;}
+.cls-privacy{font-size:.8rem;color:var(--text-500);line-height:1.7;max-width:720px;}
+/* Projection mode: oversized type, sheet-white surfaces, chrome hidden */
+html.cls-project{font-size:20px;}
+html.cls-project .topbar,html.cls-project footer,html.cls-project .no-print{display:none !important;}
+html.cls-project .cls-page .lead{font-size:1.2rem;}
+html.cls-project .cls-table{font-size:1.25rem;}
+html.cls-project .cls-summary b{font-size:1.6rem;}
+html.cls-project .cls-h{font-size:1.8rem;}
+@media print{
+  html.cls-project .topbar,html.cls-project footer,html.cls-project .no-print,
+  .topbar,footer,.no-print{display:none !important;}
+  body{background:#fff !important;}
+  .cls-table,.cls-summary{box-shadow:none;}
+}
 /* INT-04 color board swatches (atlas detail) */
 .swatch-row{display:flex;flex-wrap:wrap;gap:8px;}
 .swatch{display:inline-flex;flex-direction:column;gap:4px;align-items:center;padding:4px;background:var(--paper-50);border:1px solid var(--line);border-radius:4px;cursor:pointer;font:inherit;}
