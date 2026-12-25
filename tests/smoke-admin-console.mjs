@@ -1179,6 +1179,16 @@ try {
     r.data.meta.labelZh === "115 年第四季（2026 Q4）" &&
     r.data.sections[0].items.find((i) => i.id === "st-21").current === "18,300" && r.data.stats.edited === 0);
 
+  const csvRes = await fetch(B + "/api/costs/rates.csv");
+  const csvBuf = Buffer.from(await csvRes.arrayBuffer());
+  const csvText = csvBuf.toString("utf8");
+  check("costs: CSV export served as an attachment with the rate table", csvRes.status === 200 &&
+    (csvRes.headers.get("content-type") || "").includes("text/csv") &&
+    (csvRes.headers.get("content-disposition") || "").includes("attachment") &&
+    csvBuf[0] === 0xef && csvBuf[1] === 0xbb && csvBuf[2] === 0xbf &&
+    csvText.includes("類別,項次,項目規格,單位,") &&
+    csvText.split("\r\n").filter((l) => l.length).length >= 120, `${csvRes.status}:${csvBuf.length}`);
+
   // Backup & restore
   const bkSettingsPath = path.join(DATA_DIR, "settings.json");
   const settingsBefore = fs.existsSync(bkSettingsPath) ? fs.readFileSync(bkSettingsPath, "utf8") : null;

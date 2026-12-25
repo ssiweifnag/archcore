@@ -27,7 +27,8 @@ addDict({
     "es.market.current": "本季",
     "es.market.unit": "單位",
     "es.market.note": "備註",
-    "es.market.empty": "沒有符合的項目"
+    "es.market.empty": "沒有符合的項目",
+    "es.market.csv": "下載 CSV"
   },
   en: {
     "es.kicker": "COST ESTIMATE", "es.h1": "Cost estimate tool", "es.lead": "Enter a building type, floor area, quality level and site condition to estimate concept cost, breakdown shares and a price range. No sign-in, no credits.",
@@ -46,7 +47,8 @@ addDict({
     "es.market.current": "Current",
     "es.market.unit": "Unit",
     "es.market.note": "Note",
-    "es.market.empty": "No matching items"
+    "es.market.empty": "No matching items",
+    "es.market.csv": "Download CSV"
   }
 });
 
@@ -92,7 +94,8 @@ function renderEstimate(mount) {
           h("input", {
             class: "input input-sm", type: "search", placeholder: t("es.market.search.ph"), value: query,
             onInput: (e) => { query = e.target.value; draw(); }
-          })
+          }),
+          h("a", { class: "btn btn-sm btn-outline", href: "/api/costs/rates.csv", download: "" }, t("es.market.csv"))
         ),
         h("div", { class: "table-wrap" },
           h("table", { class: "data es-market-table" },

@@ -27,7 +27,7 @@
 | MCP 技能 | 內建「逢甲大學建築專業學院資料」與「建築案例庫檢索」兩個技能（課程、師資、系所介紹、案例），並可外掛任何 HTTP JSON-RPC MCP 伺服器的工具 | `#/about`、後台「MCP 技能」 |
 | NVIDIA 模型接入（選用） | 設定 `NVIDIA_API_KEY` 或在後台儲存金鑰即啟用 NVIDIA NIM（OpenAI 相容 Chat Completions）；結果標示「NVIDIA · 模型名」或「本地引擎」來源徽章 | 見下方說明 |
 | 基地氣候工具 | 日照軌跡、遮陽深度與雨水回收試算（純前端、免登入、不扣積分） | `#/tools/climate` |
-| 造價估算工具 | 參數式概念估價：類型 × 樓地面積 × 品質 × 基地 × 樓層 → 總價、±15% 區間、單方／每坪造價與六項分項；假設與計算由 API 單一來源供應（`estimate-options.json`／`estimate.json`，與策劃書引用同一組數字）；頁面附 **115 項工程市場行情參考表**（結構體 42／裝修 68／機電 5，後台每季更新）；策劃書 5.3 節自動節錄 8 項相關行情（建築／室內各一組） | `#/estimate` |
+| 造價估算工具 | 參數式概念估價：類型 × 樓地面積 × 品質 × 基地 × 樓層 → 總價、±15% 區間、單方／每坪造價與六項分項；假設與計算由 API 單一來源供應（`estimate-options.json`／`estimate.json`，與策劃書引用同一組數字）；頁面附 **115 項工程市場行情參考表**（結構體 42／裝修 68／機電 5，後台每季更新，可下載 CSV）；策劃書 5.3 節自動節錄 8 項相關行情（建築／室內各一組） | `#/estimate` |
 | 班級模式 | 學程 × 年級課程表（學分、必選修、教師）＋投影模式與列印樣式；免登入、不收集學生資料，選擇只存在網址 | `#/class` |
 | 品質與 CI | `npm run qa` 九項品質閘門（語法／金鑰／授權／i18n／無障礙／行動版／效能預算／Lighthouse／測試），GitHub Actions 於每次推送 `main` 與 PR 自動執行 | 見「測試 / Tests」章節 |
 | 其他 | 意見回饋、關於平台（含後台維護的外部資源清單）、繁中／English 即時切換、嚴格 CSP 與安全標頭 | `#/feedback`、`#/about` |
@@ -493,7 +493,7 @@ archcore/
 | 中國建築史圖譜 | `GET /api/history/graph`、`GET /api/history/cases`、`GET /api/history/cases/:id`、`POST /api/history/qa` |
 | 全球圖譜 | `GET /api/atlas/cases`、`GET /api/atlas/cases/:id`（含空間類型、色彩板與來源／授權欄位） |
 | 策劃圖面與估價 | `GET /api/legacy/planning/figure.svg`、`GET /api/legacy/planning/floorplan.json`（`programme`＋`schedule`）、`GET /api/legacy/planning/floorplan.gltf`、`GET /api/legacy/planning/estimate.json`、`GET /api/legacy/planning/estimate-options.json`（含 `/api/rag/` 別名） |
-| 市場行情 | `GET /api/costs/rates`（115 項工程市場行情，後台編輯即時反映） |
+| 市場行情 | `GET /api/costs/rates`（115 項工程市場行情，後台編輯即時反映）、`GET /api/costs/rates.csv`（UTF-8 BOM＋跳脫欄位，Excel 可直接開啟） |
 | 外部連結 | `GET /api/links`（僅啟用項目，後台維護） |
 | AI 模型狀態 | `GET /api/ai/status`（公開摘要：是否啟用、引擎、模型） |
 | 氣候工具 | `GET /api/site/map`（`GOOGLE_MAPS_EMBED_KEY`）、`GET /api/site/weather`（座標驗證與快取，限流） |

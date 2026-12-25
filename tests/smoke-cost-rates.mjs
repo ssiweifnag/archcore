@@ -10,7 +10,7 @@ const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "archcore-costs-"));
 process.env.ARCHCORE_DATA_DIR = DATA_DIR;
 
 const {
-  costRatesPayload, updateCostMeta, updateCostItem, rollCostQuarter, resetCostRates
+  costRatesPayload, updateCostMeta, updateCostItem, rollCostQuarter, resetCostRates, costRatesCsv
 } = await import("../lib/cost-rates.mjs");
 const { COST_RATE_SECTIONS, COST_RATES_META } = await import("../data/cost-rates.mjs");
 
@@ -74,6 +74,27 @@ const reset21 = reset.sections.find((s) => s.id === "structural").items.find((i)
 check("reset restores the built-in prices", reset21.current === "18,300" && reset21.previous === "17,600" && reset21.edited === false);
 check("reset restores the built-in meta", reset.meta.labelZh === COST_RATES_META.labelZh && reset.meta.published === COST_RATES_META.published);
 check("reset clears the edited counter", reset.stats.edited === 0);
+
+// ── CSV export ─────────────────────────────────────────────────────
+const csv = costRatesCsv("zh");
+const csvLines = csv.replace(/^﻿/, "").split("\r\n").filter((l, i, arr) => !(l === "" && i === arr.length - 1));
+check("csv: starts with a UTF-8 BOM", csv.charCodeAt(0) === 0xfeff);
+check("csv: metadata block, blank separator, then the table header",
+  csvLines[0].startsWith("工程市場行情參考,115 年第四季") && csvLines[1].startsWith("資料日期,") && csvLines[2].startsWith("資料來源,") && csvLines[3].startsWith("說明,") && csvLines[4] === "" && csvLines[5].startsWith("類別,項次,項目規格,單位,"),
+  JSON.stringify(csvLines.slice(0, 6)));
+check("csv: one row per item plus the metadata block", csvLines.length === 4 + 1 + 1 + 115, String(csvLines.length));
+check("csv: values with commas are quoted", csvLines.some((l) => l.includes('"13,000"')), csvLines.find((l) => l.includes("13,000")) || "");
+check("csv: quotes inside values are doubled", (() => {
+  const tricky = updateCostItem("st-01", { note: 'a "quoted" note, with comma' });
+  const out = costRatesCsv("zh");
+  const ok = out.includes('"a ""quoted"" note, with comma"');
+  resetCostRates();
+  void tricky;
+  return ok;
+})());
+check("csv: english variant uses English headers", costRatesCsv("en").split("\r\n")[5].startsWith("Section,No.,Item,Unit,"));
+check("csv: CRLF line endings", csv.includes("\r\n"));
+check("csv: JSON-safe (no NaN/undefined)", !/NaN|undefined/.test(csv));
 
 try { fs.rmSync(DATA_DIR, { recursive: true, force: true }); } catch { /* best effort */ }
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");

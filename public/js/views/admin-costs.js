@@ -46,6 +46,7 @@ addDict({
     "ad.costs.row.saved": "已更新項目",
     "ad.costs.edited": "已編輯",
     "ad.costs.priceHint": "格式：2100-3000、13,000、145-190萬",
+    "ad.costs.csv": "匯出 CSV",
     "ad.costs.empty": "沒有符合的項目"
   },
   en: {
@@ -86,6 +87,7 @@ addDict({
     "ad.costs.row.saved": "Item updated",
     "ad.costs.edited": "edited",
     "ad.costs.priceHint": "Format: a range like 2100-3000 or a unit price like 13,000; ranges may carry the 10k suffix used by the source table.",
+    "ad.costs.csv": "Export CSV",
     "ad.costs.empty": "No matching items"
   }
 });
@@ -313,7 +315,10 @@ export function createCostsPanel(ctx) {
         h("section", { class: "card card-pad" },
           h("div", { class: "card-head" },
             h("h2", { class: "panel-title" }, t("ad.costs.items.t")),
-            h("span", { class: "tiny muted" }, t("ad.costs.items.count", { n: rows.length, total }))
+            h("div", { class: "row gap-sm" },
+              h("span", { class: "tiny muted" }, t("ad.costs.items.count", { n: rows.length, total })),
+              h("a", { class: "btn btn-sm btn-outline", href: "/api/costs/rates.csv", download: "" }, t("ad.costs.csv"))
+            )
           ),
           h("div", { class: "ad-costs-tools" }, regionPills, searchInput),
           h("p", { class: "tiny muted" }, t("ad.costs.priceHint")),
