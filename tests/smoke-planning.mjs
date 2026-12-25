@@ -98,6 +98,7 @@ const previous = { prompt: done1.prompt, keywords: done1.keywords, cases: done1.
 // EST-01: concept estimate quoted in the brief (5.3) + estimate.json endpoint
 check("estimate: brief quotes concept cost with range", doc.includes("概念造價估算") && doc.includes("NT$") && doc.includes("合理區間") && doc.includes("預備費"), doc.split("\n").find((l) => l.includes("概念造價")) || "");
 check("market: building brief quotes an 8-item market excerpt", doc.includes("市場行情參考（節錄）") && doc.includes("竹節鋼筋 SD280") && doc.includes("115 年第四季（2026 Q4）") && (doc.match(/^\| .* \| .* \| .* \| ?/gm) || []).length >= 8, doc.split("\n").find((l) => l.includes("市場行情參考")) || "");
+check("market: brief links the full rates CSV", doc.includes("[下載完整行情表 CSV](/api/costs/rates.csv)"));
 const estRes = await fetch(B + "/api/legacy/planning/estimate.json?prog=school&area=3500&floors=3&quality=standard");
 const estData = await estRes.json().catch(() => ({}));
 const est = estData.estimate || {};
@@ -162,6 +163,7 @@ s = await stream({ prompt: "Design a contemporary art museum in an old town, foc
 const docEn = s.events.find((e) => e.event === "document")?.markdown || "";
 check("en: 6 sections", ["# 1. Design brief analysis", "# 2. Keywords", "# 3. Reference case links", "# 4. Related case details", "# 5. Project plan", "# 6. Case image gallery"].every((h) => docEn.includes(h)), docEn.slice(0, 200));
 check("en: market excerpt is localised", docEn.includes("Market-rate reference (excerpt)") && docEn.includes("SD280") && docEn.includes("2026 Q4"), docEn.split("\n").find((l) => l.includes("Market-rate reference")) || "");
+check("en: market excerpt links the rates CSV", docEn.includes("[download the full rates CSV](/api/costs/rates.csv)"));
 console.log("        en cases:", (s.events.at(-1).cases || []).map((c) => `${c.project_name_en}:${c.similarity}`).join(" | "));
 check("en: section 7 concept drawings with English titles", docEn.includes("# 7. Concept drawings") && docEn.includes("Axonometric 3D") && docEn.includes("Site plan") && docEn.includes("3D floor plan") && (docEn.match(/figure\.svg\?type=/g) || []).length === 6);
 check("en: drawings event figures use English titles", ((s.events.find((e) => e.event === "drawings") || {}).figures || []).every((f) => f.title === f.title_en && f.url.includes("lang=en")));
