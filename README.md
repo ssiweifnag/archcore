@@ -627,7 +627,24 @@ Lighthouse（桌面 preset、每頁 3 次中位數）：
 
 ## 部署 / Deployment
 
-> 映像與各平台設定已對照程式實際的檔案 import 與環境變數逐項核對；**建置本機未安裝 Docker，因此 `docker build` 未在此環境實際執行**。首次部署請留意建置日誌。
+> 設定檔（`render.yaml`、`Dockerfile`、`docker-compose.yml`、`fly.toml`、`Procfile`）已於 2026-12-25 對照程式實際的環境變數與資料目錄逐項核對；本機未安裝 Docker，`docker build` 未在此環境實際執行，首次建置請留意日誌。
+>
+> **共通要求**：應用狀態是本機 JSON 檔、排程器在行程內，請以**單一實例**運行；`ARCHCORE_DATA_DIR` 必須位於持久儲存；務必設定高強度 `ARCHCORE_OWNER_PASSWORD` 與 `ARCHCORE_SECRET`。
+
+### Render（Blueprint；本專案目前使用）
+
+`render.yaml` 已備妥（Node 24、`node server.mjs`、健康檢查 `/healthz`、`ARCHCORE_TRUST_PROXY=1`、自動產生 `ARCHCORE_SECRET`）。首次部署：
+
+1. Render 控制台 → **New +** → **Blueprint** → 選擇 `ssiweifnag/archcore`。
+2. 填入 `ARCHCORE_OWNER_PASSWORD`（必填）；`NVIDIA_API_KEY` 可留空以維持本地引擎，或部署後在後台「NVIDIA 模型」分頁儲存（免重啟）。
+3. 等待建置完成後開啟服務網址，依下方「部署後驗證」檢查。
+
+**免費方案注意**
+
+- 服務閒置約 15 分鐘會休眠，下一個請求需 **30–60 秒冷啟動**；健康檢查與 uptime 監測因此可能偶發失敗。
+- 檔案系統為**暫時性**：`render.yaml` 預設把 `ARCHCORE_DATA_DIR` 指向專案目錄內的 `data/runtime`，**每次重新部署都會重置**——自動加入的案例（含室內 A101–A121）、後台新增的案例／連結／課程覆寫／積分發放與設定（含金鑰）都會消失。
+- 需要持久資料：掛載 **Persistent Disk** 至 `/var/data`（付費），並把環境變數 `ARCHCORE_DATA_DIR` 改為 `/var/data`。
+- Render 在每次 push 到 `main` 後自動部署，**與 CI 平行**：CI 紅掉時已推送的版本仍會部署。建議啟用分支保護讓合併前必過 `QA gate`（見 [`docs/branch-protection.md`](docs/branch-protection.md)）；或在 Render 把 **Auto-Deploy** 設為 `No`，改以手動 Deploy 搭配 Actions 綠燈。
 
 ### Docker
 
@@ -641,9 +658,9 @@ docker run -d --name archcore -p 4173:4173 \
   archcore
 ```
 
-映像以 `node:24-alpine` 執行、非 root 使用者、`ARCHCORE_DATA_DIR=/data`（宣告為 volume）、內建 `HEALTHCHECK` 呼叫 `/healthz`。`NVIDIA_API_KEY` 為選用參數，省略即維持本地引擎；也可以不改環境變數，部署後以 `owner` 登入後台「NVIDIA 模型」分頁儲存金鑰。
+映像以 `node:24-alpine` 執行、非 root 使用者、`ARCHCORE_DATA_DIR=/data`（宣告為 volume）、內建 `HEALTHCHECK` 呼叫 `/healthz`。`NVIDIA_API_KEY` 為選用參數，省略即維持本地引擎；也可以部署後以 `owner` 登入後台「NVIDIA 模型」分頁儲存金鑰。
 
-> **後台資料的持久化**：在後台新增的自訂案例（`custom_cases.json`）、外部連結（`links.json`）、課程覆寫（`courses.json`）、積分發放紀錄（`credit_grants.json`）、外掛 MCP 技能（`mcp_skills.json`）與 NVIDIA／搜尋設定及積分定價（`settings.json`，含金鑰）都寫入 `ARCHCORE_DATA_DIR`。這些平台設定必須掛載持久磁碟／Volume，重新部署或重建容器時資料才不會遺失；`settings.json` 含機密金鑰，請限制該目錄的存取權限，並勿納入備份以外的任何版控或映像。
+> **後台資料的持久化**：自訂案例（`custom_cases.json`）、外部連結（`links.json`）、課程覆寫（`courses.json`）、積分發放（`credit_grants.json`）、外掛 MCP 技能（`mcp_skills.json`）與 NVIDIA／搜尋設定及積分定價（`settings.json`，含金鑰）都寫入 `ARCHCORE_DATA_DIR`。這些資料必須掛載持久磁碟／Volume；`settings.json` 含機密金鑰，請限制目錄存取權限，勿納入任何版控或映像。
 
 ### Docker Compose
 
@@ -653,10 +670,6 @@ docker compose up -d --build
 ```
 
 具名卷 `archcore-data` 掛載於 `/data`；可用 `.env` 的 `PORT` 調整對外埠。`docker-compose.yml` 已把 `NVIDIA_API_KEY`、`NVIDIA_BASE_URL`、`ARCHCORE_NVIDIA_MODEL`、`ARCHCORE_AI_ENABLED` 由 `.env` 傳入容器（預設皆為空／`auto`，不設定即為本地模式）。
-
-### Render（Blueprint）
-
-`render.yaml` 已備妥（Node 24、`node server.mjs`、健康檢查 `/healthz`、`ARCHCORE_TRUST_PROXY=1`、自動產生 `ARCHCORE_SECRET`、`ARCHCORE_OWNER_PASSWORD` 與選用的 `NVIDIA_API_KEY` 於控制台填寫）。免費方案檔案系統為暫時性，重新部署會重置執行期資料；需要持久資料時掛載 Persistent Disk 至 `/var/data` 並把 `ARCHCORE_DATA_DIR` 改為 `/var/data`。
 
 ### Fly.io
 
@@ -675,19 +688,38 @@ fly deploy
 
 - **Procfile 型 PaaS**（Railway、Heroku 類）：`web: node server.mjs`；設定 `ARCHCORE_OWNER_PASSWORD`、`ARCHCORE_SECRET`、`ARCHCORE_DATA_DIR`（指向持久磁碟）即可，無建置步驟。
 - **一般 VPS**：Node 20+ 直接 `node server.mjs`，以 Nginx／Caddy 終止 TLS 並反向代理至 `127.0.0.1:4173`；僅在代理受信任時設定 `ARCHCORE_TRUST_PROXY=1`。以 systemd／pm2 常駐並處理 `SIGTERM`（伺服器會優雅關閉）。
-- **注意**：狀態為本機 JSON 檔、排程器在行程內，請以**單一實例**運行，並把 `ARCHCORE_DATA_DIR` 放在持久儲存上。
+
+### 部署後驗證（約 1 分鐘）
+
+```bash
+BASE=https://your-service.onrender.com
+curl -s $BASE/healthz                               # {"success":true,"status":"ok","service":"archcore",...}
+curl -s $BASE/api/health                            # 同上（API 別名）
+curl -s "$BASE/api/programmes/p01" | head -c 200    # 課程資料（#/class 與策劃的來源）
+curl -s "$BASE/api/legacy/planning/estimate.json?prog=school&area=3500" | head -c 200  # 估價 API
+```
+
+- 瀏覽器確認四個免登入入口：`#/`、`#/atlas`、`#/class?p=p01&y=1`、`#/estimate`。
+- 確認部署的是最新 commit：Render → **Events** 會列出對應 commit；或在 DevTools 檢查新模組（如 `js/views/class.js`）是否 200。
+- 免費方案第一次請求可能冷啟動 30–60 秒，`curl` 請加 `-m 90`。
 
 ### 上線檢查表 / Go-live checklist
 
-- [ ] 設定高強度 `ARCHCORE_OWNER_PASSWORD` 與 `ARCHCORE_SECRET`
-- [ ] `ARCHCORE_DATA_DIR` 位於持久磁碟／Volume
+**必要**
+
+- [ ] `ARCHCORE_OWNER_PASSWORD`、`ARCHCORE_SECRET` 已設定為高強度值
+- [ ] `ARCHCORE_DATA_DIR` 位於持久磁碟／Volume（Render 免費方案不具持久性，見上）
 - [ ] 平台健康檢查指向 `/healthz`
-- [ ] 僅單一實例；TLS 由反向代理終止
-- [ ] 依需求調整 `ARCHCORE_AUTO_CASES`、`ARCHCORE_AUTO_CASE_INTERVAL_MIN`
-- [ ] （選用）設定 `NVIDIA_API_KEY`（可用 `ARCHCORE_NVIDIA_MODEL` 換模型）並重啟，**或**部署後在 `#/admin/stats` →「NVIDIA 模型」分頁儲存金鑰（免重啟）；兩種方式都請按「測試連線」確認
-- [ ] 需要補充案例或對外連結時，於 `#/admin/stats` →「資料管理」／「外部連結」分頁線上維護（資料存於 `ARCHCORE_DATA_DIR`，請確認位於持久儲存）
-- [ ] 需要調整知築經緯課程時，於 `#/admin/stats` →「知築經緯課程」分頁新增、編輯或刪除課程；變更即時反映在課程頁、知識圖譜與課程問答
-- [ ] （選用）確認註冊贈點（`SIGNUP_BONUS` 200）與各 AI 操作定價：於 `#/admin/stats` →「積分定價」分頁調整（免重啟）；需要發放積分時至「積分發放」分頁（實際加點／刪除沖回）
-- [ ] （選用）網路搜尋：預設免金鑰 DuckDuckGo（可切換 Wikipedia）；需要 Tavily／Brave／Serper／Bing 時於「網路搜尋」分頁或環境變數設定金鑰；用「測試搜尋」確認
-- [ ] （選用）MCP 技能：預設兩個內建技能；外掛外部 MCP 伺服器請於「MCP 技能」分頁新增 HTTPS 端點，**正式環境勿設定 `ARCHCORE_MCP_ALLOW_PRIVATE`**（避免伺服器代為連線內網）
-- [ ] （選用）設定 `ARCHCORE_METRICS_TOKEN`（或 `ARCHCORE_METRICS=off`）保護 `/metrics`；需要集中式追蹤時設定 `ARCHCORE_OTEL_ENDPOINT` 指向 OTLP/HTTP collector，容器環境可加 `ARCHCORE_LOG_FORMAT=json` 輸出 NDJSON
+- [ ] 僅單一實例；TLS 由平台或反向代理終止
+- [ ] 「部署後驗證」全部通過
+
+**上線前選用**
+
+- [ ] 分支保護：`QA gate` 必過才能合併（[docs/branch-protection.md](docs/branch-protection.md)）
+- [ ] NVIDIA：設定 `NVIDIA_API_KEY`（或後台儲存）並按「測試連線」
+- [ ] 資料維護：後台「資料管理」／「外部連結」／「知築經緯課程」（存於 `ARCHCORE_DATA_DIR`）
+- [ ] 積分：後台「積分定價」（`SIGNUP_BONUS` 200）與「積分發放」
+- [ ] 網路搜尋：預設免金鑰 DuckDuckGo（可切換 Wikipedia）；需要 Tavily／Brave／Serper／Bing 時於後台或環境變數設定並「測試搜尋」
+- [ ] MCP 技能：外掛 HTTPS 端點；正式環境勿設定 `ARCHCORE_MCP_ALLOW_PRIVATE`
+- [ ] 觀測：`ARCHCORE_METRICS_TOKEN` 或 `ARCHCORE_METRICS=off` 保護 `/metrics`；`ARCHCORE_OTEL_ENDPOINT` 指向 OTLP collector；`ARCHCORE_LOG_FORMAT=json`
+- [ ] 自動案例：`ARCHCORE_AUTO_CASES`、`ARCHCORE_AUTO_CASE_INTERVAL_MIN`（資料須在持久儲存上）
