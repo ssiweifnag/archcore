@@ -407,7 +407,7 @@ The same three steps apply in English: create the module file, list it in `index
 - 設計代幣集中於 `public/css/tokens.css`（`--cobalt-*`、`--vermilion`、`--paper-*`、`--agent-aw/ca/av`、`--shadow-sheet` 等）；舊有 `--gold-*` 變數保留為鈷藍色階的別名，確保既有樣式一致。
 - 版面、元件、頁面樣式分層於 `public/css/layout.css`、`components.css`、`pages.css`；首頁專屬樣式與響應式規則獨立於 `public/css/landing.css`。
 - 品牌標記（`public/favicon.svg` 與 `public/js/app.js` 的 `BRAND_MARK`）為新的神廟立面徽記。
-- 首頁（`#/`）以「圖紙工坊 Drafting Atelier」為主題：中文與英文分別完整翻譯，包含藍圖格線英雄區（立面圖 SVG 與浮動統計）、三智能體描述、平台統計條、圓柱體坐標捲動講說（`#path`、FIG. 01 課程編織／FIG. 02 時空座標／FIG. 03 策劃圖紙、黏著圖板與進度條）、典藏紙本編輯文首（首字下沉、拉丁字、邊欄目錄）、六格 bento 能力圖（含「選用 NVIDIA NIM」與「可自架 · 雙語 · 零依賴」），以及「準備好開始？」CTA 條。動畫皆自 `public/js/lib/motion.js` 以原生 Web Animations API 與 IntersectionObserver 實現，無外部依賴（CSP 不允許 CDN、無 GSAP），且尊重 `prefers-reduced-motion`（減動時元素即時顯示、數字直接寫入、過渡壓縮）。
+- 首頁（`#/`）以「圖紙工坊 Drafting Atelier」為主題：中文與英文分別完整翻譯，包含藍圖格線英雄區（立面圖 SVG 與浮動統計）、三智能體描述、平台統計條（六格數字：學程、課程筆數、不重複課程、師資、系所介紹、畢業學分）、捲動講說（`#path`、FIG. 01 課程編織／FIG. 02 時空座標／FIG. 03 策劃圖紙，黏著圖板、三段步驟與進度條）、典藏紙本編輯文首（`.ed-drop` 首字下沉、`.ed-pull` 引言區塊、`.ed-sign` 署名與 `.ed-margin` 邊欄目錄）、六格 bento 能力圖（多模態檢索、關聯節點圖譜、串流式策劃書、免註冊立即體驗、AI 3D 平面圖、全球建築圖譜；NVIDIA NIM 與零依賴自架說明見 bento 引言而非獨立磚位），以及「準備好開始？」CTA 條。動畫皆自 `public/js/lib/motion.js` 以原生 Web Animations API 與 IntersectionObserver 實現，無外部依賴（CSP 不允許 CDN、無 GSAP），且尊重 `prefers-reduced-motion`（減動時元素即時顯示、數字直接寫入、過渡壓縮）。
 
 ---
 
