@@ -7,10 +7,12 @@
 //   5 a11y        landmarks, skip link, viewport, img alt text, icon aria
 //   6 mobile      responsive breakpoints and safe viewport settings
 //   7 perf        bundle budgets + zero-dependency/offline check
-//   8 tests       full smoke suite against a throwaway server (skippable)
+//   8 lighthouse  Lighthouse CI on / and /#/atlas (opt-in: npx + Chrome)
+//   9 tests       full smoke suite against a throwaway server (skippable)
 //
-// Usage: node scripts/qa-gate.mjs [--static] [--port 4392]
-//   --static  run checks 1–7 only (no server, no smoke suite)
+// Usage: node scripts/qa-gate.mjs [--static] [--lighthouse] [--port 4392]
+//   --static      skip check 9 (no throwaway server, no smoke suite)
+//   --lighthouse  enable check 8 (npx @lhci/cli + local Chrome, ~2–3 min)
 
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -21,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const STATIC_ONLY = args.includes("--static");
+const LIGHTHOUSE = args.includes("--lighthouse") || process.env.ARCHCORE_LH === "1";
 const portIdx = args.indexOf("--port");
 const PORT = Number((portIdx >= 0 ? args[portIdx + 1] : "") || process.env.ARCHCORE_QA_PORT || 4392);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -182,7 +185,73 @@ console.log(`\nArchCore QA gate — ${files.length} tracked files${STATIC_ONLY ?
   }
 }
 
-// ── 8 · smoke suite against a throwaway server ─────────────────────
+// ── 8 · Lighthouse (opt-in) ───────────────────────────────────────
+// Runs the pinned LHCI config (desktop preset, / and /#/atlas, 3 runs each)
+// against its own server on a temp data dir. LHCI treats its category
+// assertions as warnings, so the gate also enforces score floors itself.
+if (!LIGHTHOUSE) {
+  record("lighthouse", true, "skipped (--lighthouse to enable)", true);
+} else {
+  const FLOORS = { performance: 0.9, accessibility: 0.9, "best-practices": 0.9, seo: 0.8 };
+  const lhData = fs.mkdtempSync(path.join(os.tmpdir(), "archcore-lh-"));
+  const outDir = path.join(ROOT, ".lighthouseci");
+  try { fs.rmSync(outDir, { recursive: true, force: true }); } catch { /* stale reports only */ }
+  // Windows: .cmd shims need a shell — pass one command string (no args) to
+  // avoid Node's shell+args deprecation; elsewhere spawn npx directly.
+  const lhArgs = ["--yes", "@lhci/cli@0.17.0", "autorun", "--config=./lighthouserc.json"];
+  const child = process.platform === "win32"
+    ? spawn(`npx.cmd ${lhArgs.join(" ")}`, {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          ARCHCORE_DATA_DIR: lhData,
+          ARCHCORE_AUTO_CASES: "off",
+          ARCHCORE_AI_ENABLED: "off",
+          NVIDIA_API_KEY: "", TAVILY_API_KEY: "", BRAVE_API_KEY: "", SERPER_API_KEY: ""
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+        shell: true
+      })
+    : spawn("npx", lhArgs, {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          ARCHCORE_DATA_DIR: lhData,
+          ARCHCORE_AUTO_CASES: "off",
+          ARCHCORE_AI_ENABLED: "off",
+          NVIDIA_API_KEY: "", TAVILY_API_KEY: "", BRAVE_API_KEY: "", SERPER_API_KEY: ""
+        },
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+  let out = "";
+  child.stdout.on("data", (d) => { out += d.toString(); });
+  child.stderr.on("data", (d) => { out += d.toString(); });
+  const code = await new Promise((resolve) => {
+    const cap = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* already gone */ } resolve(-1); }, 6 * 60 * 1000);
+    child.on("exit", (c) => { clearTimeout(cap); resolve(c === null ? 1 : c); });
+  });
+  let ok = code === 0;
+  let detail = ok ? "assertions met" : (code === -1 ? "timed out after 6 min" : `LHCI exited ${code}`);
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(outDir, "manifest.json"), "utf8"));
+    const reps = manifest.filter((m) => m.isRepresentativeRun && m.summary);
+    if (reps.length) {
+      const minScore = (k) => Math.min(...reps.map((m) => Number(m.summary[k]) || 0));
+      detail = `perf ${minScore("performance").toFixed(2)} · a11y ${minScore("accessibility").toFixed(2)} · bp ${minScore("best-practices").toFixed(2)} · seo ${minScore("seo").toFixed(2)} (${reps.length} URLs)`;
+      const below = [...new Set(reps.flatMap((m) => Object.entries(FLOORS)
+        .filter(([k, v]) => (Number(m.summary[k]) || 0) < v)
+        .map(([k, v]) => `${k} ${(Number(m.summary[k]) || 0).toFixed(2)} < ${v}`)))];
+      if (below.length) { ok = false; detail += ` · below floor: ${below.join(", ")}`; }
+    }
+  } catch { /* keep the generic detail when no manifest was produced */ }
+  if (!ok) {
+    console.error("\n  lighthouse output tail:\n" + out.split("\n").slice(-25).join("\n"));
+  }
+  record("lighthouse", ok, detail);
+  try { fs.rmSync(lhData, { recursive: true, force: true }); } catch { /* best effort */ }
+}
+
+// ── 9 · smoke suite against a throwaway server ─────────────────────
 if (STATIC_ONLY) {
   record("tests", true, "skipped (--static)", true);
 } else {

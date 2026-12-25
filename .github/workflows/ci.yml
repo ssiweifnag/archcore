@@ -1,8 +1,8 @@
 # Continuous integration for ArchCore.
 # Zero-dependency Node runtime: no install or build step is required.
 # The QA gate is the single release check: syntax, secrets, licensing,
-# i18n, static accessibility, mobile basics, bundle budget and the full
-# smoke suite against a throwaway server — identical to `npm run qa` locally.
+# i18n, static accessibility, mobile basics, bundle budget, Lighthouse
+# and the full smoke suite against a throwaway server.
 name: CI
 
 on:
@@ -21,7 +21,7 @@ jobs:
   qa:
     name: QA gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,5 +29,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run QA gate
-        run: npm run qa
+      - name: Run QA gate (with Lighthouse)
+        run: npm run qa -- --lighthouse
