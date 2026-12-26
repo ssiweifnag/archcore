@@ -52,6 +52,20 @@
 .es-market-tools .input-sm{max-width:260px;}
 .es-market-table td{padding-top:6px;padding-bottom:6px;}
 .es-market-prev{white-space:nowrap;color:var(--text-500);}
+/* Public load dashboard (/perf) */
+.pf-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0;}
+.pf-tile{display:grid;gap:4px;padding:14px 16px;background:#fff;border:1px solid var(--line-strong);border-radius:var(--radius);}
+.pf-tile span{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-500);}
+.pf-tile b{font-size:1.2rem;font-variant-numeric:tabular-nums;color:var(--ink-900);}
+.pf-tile i{font-style:normal;font-size:.72rem;color:var(--text-500);}
+.pf-h{margin:26px 0 10px;font-size:1.1rem;}
+.pf-bar-cell{min-width:160px;}
+.pf-bar-track{display:inline-block;vertical-align:middle;width:120px;height:8px;border-radius:4px;background:var(--paper-200);overflow:hidden;margin-right:8px;}
+.pf-bar-fill{display:block;height:100%;background:var(--cobalt-500);}
+.pf-bar-fill.over{background:var(--danger,#c0392b);}
+.pf-pct{font-size:.78rem;color:var(--text-700);}
+.pf-ok-line{margin-top:14px;color:var(--ok,#1f7a55);font-weight:600;}
+@media (max-width:800px){.pf-tiles{grid-template-columns:1fr 1fr;}}
 /* CLS class mode page */
 .cls-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:18px 0;}
 .cls-controls .field{flex:1;min-width:180px;}

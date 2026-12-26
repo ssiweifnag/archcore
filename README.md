@@ -29,6 +29,7 @@
 | 基地氣候工具 | 日照軌跡、遮陽深度與雨水回收試算（純前端、免登入、不扣積分） | `#/tools/climate` |
 | 造價估算工具 | 參數式概念估價：類型 × 樓地面積 × 品質 × 基地 × 樓層 → 總價、±15% 區間、單方／每坪造價與六項分項；假設與計算由 API 單一來源供應（`estimate-options.json`／`estimate.json`，與策劃書引用同一組數字）；頁面附 **115 項工程市場行情參考表**（結構體 42／裝修 68／機電 5，後台每季更新，可下載 CSV）；策劃書 5.3 節自動節錄 8 項相關行情（建築／室內各一組） | `#/estimate` |
 | 班級模式 | 學程 × 年級課程表（學分、必選修、教師）＋投影模式與列印樣式；免登入、不收集學生資料，選擇只存在網址 | `#/class` |
+| 公開載量儀表板 | 訪客實際下載的 JS／CSS 載量、預算使用率（含公開／後台分組）與各頁面額外下載量，由伺服器即時量測 `public/` 並快取 10 分鐘 | `#/perf` |
 | 品質與 CI | `npm run qa` 九項品質閘門（語法／金鑰／授權／i18n／無障礙／行動版／效能預算／Lighthouse／測試），GitHub Actions 於每次推送 `main` 與 PR 自動執行 | 見「測試 / Tests」章節 |
 | 其他 | 意見回饋、關於平台（含後台維護的外部資源清單）、繁中／English 即時切換、嚴格 CSP 與安全標頭 | `#/feedback`、`#/about` |
 
@@ -48,6 +49,7 @@
 | 班級模式 | `#/class` | 繪真見築 hub（快速連結＋大條目）、頁尾「平台」欄 |
 | 帳號／登入 | `#/login` | 頁首帳戶區、頁尾「帳戶」欄（未登入時） |
 | 意見回饋 | `#/feedback` | 頁首、頁尾「平台」欄 |
+| 公開載量儀表板 | `#/perf` | 頁尾「平台」欄 |
 | 關於平台 | `#/about` | 頁尾「平台」欄 |
 | 營運後台 | `#/admin/stats` | `owner` 登入後頁首帳戶選單（15 個分頁：14 個模組面板＋功能模組清單） |
 
@@ -497,6 +499,7 @@ archcore/
 | 外部連結 | `GET /api/links`（僅啟用項目，後台維護） |
 | AI 模型狀態 | `GET /api/ai/status`（公開摘要：是否啟用、引擎、模型） |
 | 氣候工具 | `GET /api/site/map`（`GOOGLE_MAPS_EMBED_KEY`）、`GET /api/site/weather`（座標驗證與快取，限流） |
+| 載量儀表板 | `GET /api/perf/budget`（bundle 預算、公開／後台分組與各路由額外下載；伺服器即時量測並快取 10 分鐘） |
 
 **檢索與問答**
 
@@ -653,7 +656,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 
 ### 自動化閘門與 CI
 
-- `npm run qa`：九項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-25，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **17 檔／43 項測試全過**。
+- `npm run qa`：九項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-25，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **18 檔／44 項測試全過**。
 - `npm run qa:lh`（或 `npm run qa -- --lighthouse`）：加上 Lighthouse——`npx @lhci/cli@0.17.0`、桌面 preset、`/` 與 `/#/atlas` 各量測 3 次取中位數；除 LHCI 的 LCP／CLS／TBT error 斷言外，閘門另強制四類分數下限（效能／無障礙／最佳實務 ≥ 0.90、SEO ≥ 0.80），量測伺服器用暫存資料目錄並先清除舊報告。
 - **GitHub Actions CI**（`.github/workflows/ci.yml`）：推送 `main` 與 Pull Request 時以單一 `QA gate` job 執行 `npm run qa -- --lighthouse`（Node 24、零安裝、25 分鐘逾時）。最近執行 run `51723337899` success（約 2 分鐘）。
 - 閘門經負向驗證：注入假 `nvapi-` 金鑰時「金鑰」項 FAIL 並回結束碼 1；bundle 超標時「效能預算」項 FAIL。
@@ -670,7 +673,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 | ⑧ | Lighthouse | 選用（`--lighthouse`）：四類分數下限＋LCP ≤ 2.5 s／CLS ≤ 0.1／TBT ≤ 200 ms |
 | ⑨ | 測試 | 以暫存資料目錄啟動一次性伺服器（4392 埠），執行 `tests/smoke-*.mjs` 全數 |
 
-### 測試套件一覽（`tests/`，17 檔／43 項）
+### 測試套件一覽（`tests/`，18 檔／44 項）
 
 | 檔案 | 型態 | 範圍 |
 |---|---|---|
@@ -687,6 +690,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 | `smoke-color-palette.mjs` | 純函式 | INT-04 色板：編輯色、程序衍生、與圖像一致 |
 | `smoke-estimate.mjs` | 純函式 | EST 估價：分項合計、區間、係數、目錄與限值一致 |
 | `smoke-cost-rates.mjs` | 純函式 | 造價行情：115 項資料完整性、價格格式、編輯、季度滾動與還原（暫存資料目錄） |
+| `smoke-perf-budget.mjs` | 純函式 | 載量儀表板：11 項預算、公開／後台分組、各路由額外下載量 |
 | `smoke-class-mode.mjs` | 純函式 | CLS 班級：年級解析、學期分組、學分統計、五學程資料完整性 |
 | `smoke-climate-utils.mjs` | 純函式（`node:test`） | 日照、遮陽深度、雨水回收計算 |
 | `smoke-climate.mjs` | 純函式（`node:test`） | 氣候頁邏輯與 CWA 雨量基準 |
