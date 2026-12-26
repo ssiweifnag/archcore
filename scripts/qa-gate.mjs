@@ -7,12 +7,13 @@
 //   5 a11y        landmarks, skip link, viewport, img alt text, icon aria
 //   6 mobile      responsive breakpoints and safe viewport settings
 //   7 perf        bundle budgets + zero-dependency/offline check
-//   8 lighthouse  Lighthouse CI on / and /#/atlas (opt-in: npx + Chrome)
-//   9 tests       full smoke suite against a throwaway server (skippable)
+//   8 docs        README claims vs code (counts, routes, tables)
+//   9 lighthouse  Lighthouse CI on / and /#/atlas (opt-in: npx + Chrome)
+//   10 tests       full smoke suite against a throwaway server (skippable)
 //
 // Usage: node scripts/qa-gate.mjs [--static] [--lighthouse] [--port 4392]
-//   --static      skip check 9 (no throwaway server, no smoke suite)
-//   --lighthouse  enable check 8 (npx @lhci/cli + local Chrome, ~2–3 min)
+//   --static      skip check 10 (no throwaway server, no smoke suite)
+//   --lighthouse  enable check 9 (npx @lhci/cli + local Chrome, ~2–3 min)
 
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -249,6 +250,23 @@ if (!LIGHTHOUSE) {
   }
   record("lighthouse", ok, detail);
   try { fs.rmSync(lhData, { recursive: true, force: true }); } catch { /* best effort */ }
+}
+
+// ── 8 · README ↔ code docs audit ───────────────────────────────────
+{
+  const r = spawnSync(process.execPath, [path.join(ROOT, "scripts", "docs-audit.mjs"), "--json"], { cwd: ROOT, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  let data = null;
+  try { data = JSON.parse((r.stdout || "").trim()); } catch { /* handled below */ }
+  if (!data) {
+    record("docs", false, `docs-audit output was not valid JSON${(r.stderr || "").trim() ? ` — ${(r.stderr || "").trim().split("\n")[0]}` : ""}`);
+  } else {
+    const fails = data.checks.filter((c) => !c.ok);
+    const warns = data.checks.filter((c) => c.warn);
+    record("docs", fails.length === 0,
+      fails.length
+        ? fails.slice(0, 3).map((f) => `${f.id}: ${f.detail}`).join(" | ")
+        : `${data.checks.length} claims verified${warns.length ? ` · ${warns.length} warning(s)` : ""}`);
+  }
 }
 
 // ── 9 · smoke suite against a throwaway server ─────────────────────

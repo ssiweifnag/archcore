@@ -19,6 +19,7 @@
     "qa": "node scripts/qa-gate.mjs",
     "qa:static": "node scripts/qa-gate.mjs --static",
     "qa:lh": "node scripts/qa-gate.mjs --lighthouse",
+    "docs:audit": "node scripts/docs-audit.mjs",
     "perf:budget": "node scripts/perf-budget.mjs",
     "perf:lighthouse": "npx --yes @lhci/cli@0.17.0 autorun --config=./lighthouserc.json"
   },

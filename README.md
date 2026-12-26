@@ -445,7 +445,7 @@ The same three steps apply in English: create the module file, list it in `index
 ## 技術架構 / Architecture
 
 - **後端**：Node.js 原生 `http` 伺服器（`server.mjs`＋`lib/`），自製路由器、靜態檔服務（`lib/static.mjs`：嚴格 CSP、`X-Frame-Options: DENY`、`nosniff`、權限政策；記憶體資產快取以 mtime／大小為鍵，Brotli／gzip 內容協商、強 ETag＋`If-None-Match`→304、`Vary: Accept-Encoding`）、JSON 檔持久化（`lib/store.mjs`）、scrypt 密碼與 HMAC 權杖（`lib/auth.mjs`）。
-- **前端**：原生 JavaScript 單頁應用（`public/`），雜湊路由（`#/path`）、自製 `h()` DOM 輔助與 i18n 字典（預設 `zh-Hant`，可切換 `en`），所有資源皆由本機提供。路由層級程式碼分割：`app.js` 只靜態載入殼層與首頁（`views/landing.js`），其餘 14 個路由（`about`、`feedback`、`login`、`home`、`search`、`planning`、`tools/climate`、`estimate`、`class`、`perf`、`zhizhu`、`cross-history`、`history`、`atlas`、`admin/stats`）由 `router.js` 的 `lazyRoute()` 於首次造訪時以動態 `import()` 載入，並沿用各頁面自身的路由 meta（權限守衛、標題、深色模式）。**多語系細節**：字典以 `addDict()` 分散於各頁面模組，繁中／英文鍵數完全對齊（各 1,650 鍵，由 `smoke-i18n` 持續把關；英文數量單位採 `{n} case|cases` 形式於 `t()` 中依 singular/plural 選行）；日期與數字依語言採用 `zh-TW`／`en-GB` 地區格式（`localeCode()`、`fmtNum()`、`fmtDate()`）；「標籤」與「括號」由 `colon()`／`parens()` 依語言切換，英文介面不再出現全形標點；`<html lang>`、頁面標題、meta 說明、跳至內容連結與導覽區的無障礙標籤皆隨語言切換。
+- **前端**：原生 JavaScript 單頁應用（`public/`），雜湊路由（`#/path`）、自製 `h()` DOM 輔助與 i18n 字典（預設 `zh-Hant`，可切換 `en`），所有資源皆由本機提供。路由層級程式碼分割：`app.js` 只靜態載入殼層與首頁（`views/landing.js`），其餘 15 個路由（`about`、`feedback`、`login`、`home`、`search`、`planning`、`tools/climate`、`estimate`、`class`、`perf`、`zhizhu`、`cross-history`、`history`、`atlas`、`admin/stats`）由 `router.js` 的 `lazyRoute()` 於首次造訪時以動態 `import()` 載入，並沿用各頁面自身的路由 meta（權限守衛、標題、深色模式）。**多語系細節**：字典以 `addDict()` 分散於各頁面模組，繁中／英文鍵數完全對齊（各 1,650 鍵，由 `smoke-i18n` 持續把關；英文數量單位採 `{n} case|cases` 形式於 `t()` 中依 singular/plural 選行）；日期與數字依語言採用 `zh-TW`／`en-GB` 地區格式（`localeCode()`、`fmtNum()`、`fmtDate()`）；「標籤」與「括號」由 `colon()`／`parens()` 依語言切換，英文介面不再出現全形標點；`<html lang>`、頁面標題、meta 說明、跳至內容連結與導覽區的無障礙標籤皆隨語言切換。
 - **NVIDIA 模型接入（選用）**：`lib/nvidia.mjs` 以 OpenAI 相容的 Chat Completions 呼叫 NVIDIA NIM（支援 SSE 串流、非串流 JSON、`/models` 列表與連線測試，並遮蔽金鑰）；`lib/ai.mjs` 組裝各功能的提示詞、免責標語與圖集收尾，上游失敗時退回本地結果。
 - **營運後台**：`lib/admin-modules/registry.mjs` 提供模組註冊表，`lib/admin-modules/*-module.mjs` 各自掛載 `/api/admin/…` 路由（資料、外部連結、NVIDIA 設定、積分定價、搜尋、MCP 技能、課程、造價行情、使用者、積分發放、日誌、備份、意見回饋）；`lib/runtime-settings.mjs` 保存後台設定（含只寫不讀的 NVIDIA／搜尋金鑰與積分定價），`lib/custom-cases.mjs`、`lib/links.mjs`、`lib/courses-overrides.mjs`、`lib/cost-rates.mjs`（每季行情覆寫與季度滾動）、`lib/credit-grants.mjs`、`lib/backup.mjs` 分別管理自訂案例、對外連結、課程覆寫、造價行情、積分發放（實際加點／沖回）與備份快照。前端由 `public/js/views/admin.js`（殼層、總覽、回饋）＋ `admin-cases.js`／`admin-links.js`／`admin-courses.js`／`admin-costs.js`／`admin-ai.js`／`admin-credits.js`／`admin-search.js`／`admin-mcp.js`／`admin-users.js`／`admin-grants.js`／`admin-logs.js`／`admin-backup.js`／`admin-modules.js` 面板組成。
 - **網路搜尋與 MCP**：`lib/websearch.mjs` 統一 DuckDuckGo（HTML 解析）、Wikipedia（MediaWiki API）與 Tavily／Brave／Serper／Bing 四種金鑰供應商（免金鑰者不需任何設定；金鑰只寫不讀）；`lib/mcp-skills.mjs` 管理內建工具（`archcore-fcu`、`archcore-cases`）與外掛 HTTP JSON-RPC MCP 技能（端點驗證、私有網段封鎖、`tools/list`、`tools/call`、逾時與錯誤碼），`lib/routes/mcp.mjs` 與 `lib/admin-modules/mcp-module.mjs` 提供公開目錄／呼叫與擁有者管理端點。
@@ -459,7 +459,7 @@ archcore/
 ├── lib/
 │   ├── api.mjs              # 彙整路由模組（含後台模組路由註冊）
 │   ├── routes/              # public · auth · search · planning · agents · fcu · mcp · admin · site
-│   ├── admin-modules/       # 後台模組註冊表與內建模組（cases · links · nvidia · credits · search · mcp · courses · costs · users · grants · logs · backup · feedback）
+│   ├── admin-modules/       # 後台模組註冊表與內建模組（overview · cases · links · nvidia · credits · search · mcp · courses · costs · users · grants · logs · backup · feedback）
 │   ├── library.mjs          # 案例庫索引、validateCase、addCase／removeCase（即時成長）
 │   ├── case-autogen.mjs     # 自動擴充排程器與狀態
 │   ├── case-research.mjs    # 後台「網路研究」草稿（搜尋＋擷取）
@@ -503,7 +503,8 @@ archcore/
 │       └── views/           # 各頁面（含 estimate · class · perf · climate）；後台為 admin.js 殼層＋admin-cases／costs／links／courses／ai／credits／search／mcp／users／grants／logs／backup／modules 面板
 ├── tests/                   # smoke-*（api · planning · autocases · admin-console · nvidia · observability · credits-mcp · i18n · floorplan · case-provenance · color-palette · estimate · class-mode · cost-rates · perf-budget · climate · climate-utils · site；run-smoke.mjs 以暫存資料目錄代跑 smoke-api／smoke-planning，npm run qa 一鍵跑全套）
 ├── scripts/perf-budget.mjs  # Bundle 預算與零外部依賴檢查（npm run perf:budget；計算本體在 lib/perf-budget.mjs）
-├── scripts/qa-gate.mjs      # QA 品質閘門：語法／金鑰／授權／i18n／a11y／行動版／預算／Lighthouse／完整測試（npm run qa）
+├── scripts/docs-audit.mjs   # README ↔ 程式一致性核對（npm run docs:audit；QA 閘門第 ⑧ 項）
+├── scripts/qa-gate.mjs      # QA 品質閘門：語法／金鑰／授權／i18n／a11y／行動版／預算／文件核對／Lighthouse／完整測試（npm run qa）
 ├── lighthouserc.json        # Lighthouse CI 設定（npm run perf:lighthouse）
 ├── Dockerfile · docker-compose.yml · .dockerignore
 ├── render.yaml · fly.toml · Procfile
@@ -605,12 +606,12 @@ archcore/
 | 初始 JS（`app.js` 靜態閉包）· Brotli | 36.3 KiB（10 檔） | 48 KiB | 76% |
 | 初始 JS · gzip | 39.7 KiB | 150 KiB | 26% |
 | 公開 JS（初始＋全部公開延遲區塊）· Brotli | 151.7 KiB（39 檔） | 170 KiB | 89% |
-| 公開 JS · gzip | 164.7 KiB | 250 KiB | 66% |
+| 公開 JS · gzip | 167.4 KiB | 250 KiB | 67% |
 | 後台 JS（僅擁有者下載）· Brotli | 61.3 KiB（15 檔） | 80 KiB | 77% |
 | 後台 JS · gzip | 66.5 KiB | 120 KiB | 55% |
 | 最大延遲區塊 · Brotli | 10.6 KiB | 40 KiB | 26% |
-| CSS bundle `/css/app.css` · Brotli | 23.0 KiB（6 檔合併） | 28 KiB | 82% |
-| CSS bundle · gzip | 25.2 KiB | 32 KiB | 79% |
+| CSS bundle `/css/app.css` · Brotli | 23.1 KiB（6 檔合併） | 25.4 KiB | 32 KiB（72%） |
+| CSS bundle · gzip | 28.9 KiB | 36 KiB | 80% |
 | `index.html` · Brotli | 0.6 KiB | 2 KiB | 30% |
 | 最大單一 JS 模組 · Brotli | 10.6 KiB | 32 KiB | 33% |
 
@@ -684,7 +685,7 @@ npm run test:observability  # 可觀測性與靜態資源端對端（自帶三�
 npm run test:i18n           # 多語系檢核（靜態分析字典與原始碼＋輔助函式執行期斷言；不需伺服器）
 npm run test:credits-mcp    # 積分制度、免金鑰網路搜尋與 MCP 技能端對端（自帶伺服器＋本機 mock 搜尋／MCP 端點：4194／4195 埠＋暫存資料目錄）
 npm run perf:budget         # Bundle 預算與離線／零依賴檢查（唯讀）
-npm run qa                  # QA 品質閘門：九項檢查一次跑完（自帶暫存伺服器：4392 埠＋暫存資料目錄，不影響正式資料）
+npm run qa                  # QA 品質閘門：十項檢查一次跑完（自帶暫存伺服器：4392 埠＋暫存資料目錄，不影響正式資料）
 npm run qa:static           # QA 品質閘門快速版：略過測試與 Lighthouse（約 30 秒）
 npm run qa:lh               # QA 品質閘門＋Lighthouse（= npm run qa -- --lighthouse）
 npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報告寫入 .lighthouseci/）
@@ -694,7 +695,7 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 
 ### 自動化閘門與 CI
 
-- `npm run qa`：九項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-25，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **18 檔／44 項測試全過**。
+- `npm run qa`：十項檢查一次跑完（下表），任一失敗即以非零結束碼回報。最近一次完整執行（2026-12-26，Node 24）：**8/8 通過**（未開 Lighthouse 時該項標為 SKIP），`tests/` **18 檔／44 項測試全過**。
 - `npm run qa:lh`（或 `npm run qa -- --lighthouse`）：加上 Lighthouse——`npx @lhci/cli@0.17.0`、桌面 preset、`/` 與 `/#/atlas` 各量測 3 次取中位數；除 LHCI 的 LCP／CLS／TBT error 斷言外，閘門另強制四類分數下限（效能／無障礙／最佳實務 ≥ 0.90、SEO ≥ 0.80），量測伺服器用暫存資料目錄並先清除舊報告。
 - **GitHub Actions CI**（`.github/workflows/ci.yml`）：推送 `main` 與 Pull Request 時以單一 `QA gate` job 執行 `npm run qa -- --lighthouse`（Node 24、零安裝、25 分鐘逾時）。最近執行 run `51723337899` success（約 2 分鐘）。
 - 閘門經負向驗證：注入假 `nvapi-` 金鑰時「金鑰」項 FAIL 並回結束碼 1；bundle 超標時「效能預算」項 FAIL。
@@ -707,9 +708,10 @@ npm run perf:lighthouse     # 只跑 Lighthouse CI（npx @lhci/cli@0.17.0；報�
 | ④ | 多語系 | 繁中／英文鍵完全對齊（呼叫 `smoke-i18n`） |
 | ⑤ | 無障礙 | `<html lang>`、skip link、`<main>`、`aria-live`、可縮放 viewport、所有圖片 `alt`、圖示 `aria-hidden`、導覽 `aria-expanded` |
 | ⑥ | 行動版 | `width=device-width`、未停用縮放、`layout.css` 具響應式查詢、CSS 斷點數 ≥ 8 |
-| ⑦ | 效能預算 | 九項 bundle 預算＋零外部依賴／離線檢查（`perf-budget`） |
-| ⑧ | Lighthouse | 選用（`--lighthouse`）：四類分數下限＋LCP ≤ 2.5 s／CLS ≤ 0.1／TBT ≤ 200 ms |
-| ⑨ | 測試 | 以暫存資料目錄啟動一次性伺服器（4392 埠），執行 `tests/smoke-*.mjs` 全數 |
+| ⑦ | 效能預算 | 十一項 bundle 預算＋零外部依賴／離線檢查（`perf-budget`） |
+| ⑧ | 文件核對 | README 聲明 vs 程式實況：路由數、i18n 鍵數、資料筆數、定價表、MCP 限制、模組清單、效能快照（`scripts/docs-audit.mjs`） |
+| ⑨ | Lighthouse | 選用（`--lighthouse`）：四類分數下限＋LCP ≤ 2.5 s／CLS ≤ 0.1／TBT ≤ 200 ms |
+| ⑩ | 測試 | 以暫存資料目錄啟動一次性伺服器（4392 埠），執行 `tests/smoke-*.mjs` 全數 |
 
 ### 測試套件一覽（`tests/`，18 檔／44 項）
 
@@ -741,9 +743,9 @@ Bundle（`npm run perf:budget`，九項預算全過、離線／零依賴 PASS）
 | 項目 | Brotli | Gzip | Brotli 預算 |
 |---|---|---|---|
 | 初始 JS（app.js 靜態閉包，10 檔） | 36.3 KiB | 39.7 KiB | 48 KiB（76%） |
-| 公開 JS（初始＋29 個公開延遲模組） | 151.7 KiB | 164.7 KiB | 170 KiB（89%） |
+| 公開 JS（初始＋30 個公開延遲模組） | 154.0 KiB | 167.4 KiB | 170 KiB（91%） |
 | 後台 JS（15 個僅擁有者下載的模組） | 61.3 KiB | 66.5 KiB | 80 KiB（77%） |
-| CSS bundle `/css/app.css`（6 檔合併） | 23.0 KiB | 25.2 KiB | 28 KiB（82%） |
+| CSS bundle `/css/app.css`（6 檔合併） | 23.1 KiB | 25.4 KiB | 32 KiB（72%） |
 | 最大單一 JS 模組 | 10.6 KiB | — | 32 KiB（33%） |
 | `index.html` | 0.6 KiB | 0.7 KiB | 2 KiB（30%） |
 
