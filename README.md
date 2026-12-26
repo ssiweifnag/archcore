@@ -230,7 +230,7 @@ npm run start:env           # 以 node --env-file=.env 啟動
   | `planning_summarize` | 6 | 同上（`mode: "summarize"`） |
   | `planning_ask` | 4 | 同上（`mode: "ask"` 追問） |
   | `summarize` | 2 | `POST /api/legacy/summarize`、`POST /api/rag/summarize` |
-  | `history_ask` | 1 | `POST /api/history/qa`、`POST /api/rag/search` |
+  | `history_ask` | 0（免費） | `POST /api/history/qa`、`POST /api/rag/search` |
   | `course_ask` | 1 | `POST /api/zhizhu/qa` |
 
 - 扣點端點的回應附帶 `cost` 與扣款後餘額 `credits`；策劃書串流的 `start`／`done` 事件同樣帶 `cost`、`credits`。相容端點 `POST /api/legacy/credits/consume`（`{ "action": "summarize" }`）也依實際定價扣點。

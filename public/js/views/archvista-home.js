@@ -45,7 +45,7 @@ addDict({
     "av.overview.byChapter": "按建築史章節",
     "av.overview.byArchitect": "高頻建築師",
     "av.cost.t": "基準價格（參考）",
-    "av.cost.p": "基準價格僅供參考：策劃書生成 10 · 深化修訂 8 · 總結策劃書 6 · 補充提問 4 · 檢索總結 2 · 建築史問答 1 · 培養方案問答 1",
+    "av.cost.p": "基準價格僅供參考：策劃書生成 10 · 深化修訂 8 · 總結策劃書 6 · 補充提問 4 · 檢索總結 2 · 建築史問答免費 · 培養方案問答 1（實際定價可由擁有者調整）",
     "av.quick.history": "時空鑑築・建築史問答",
     "av.quick.zhizhu": "知築經緯・培養方案問答"
   },
@@ -87,7 +87,7 @@ addDict({
     "av.overview.byChapter": "By history chapter",
     "av.overview.byArchitect": "Frequent architects",
     "av.cost.t": "Reference prices",
-    "av.cost.p": "Reference prices only: New brief 10 · Refine 8 · Summarise brief 6 · Follow-up 4 · Search summary 2 · History Q&A 1 · Course Q&A 1",
+    "av.cost.p": "Reference prices only: New brief 10 · Refine 8 · Summarise brief 6 · Follow-up 4 · Search summary 2 · History Q&A free · Course Q&A 1 (actual prices are owner-adjustable)",
     "av.quick.history": "ChronoArch · History Q&A",
     "av.quick.zhizhu": "ArchWeave · Programme Q&A"
   }
