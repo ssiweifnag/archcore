@@ -404,12 +404,39 @@ The same three steps apply in English: create the module file, list it in `index
 
 ## 介面設計 / Interface design — 圖紙工坊 Drafting Atelier
 
-重新設計的視覺方向以**普魯士藍圖 × 朱紅訊號 × 典藏紙本**為核心：深普魯士藍頂欄（朱紅頂線）、藍圖格線首頁、紙本工作區、等寬字體的圖紙標註（kicker）、硬邊位移陰影、摺角卡片與三個智能體各自的語意色（朱紅／鈷藍／青綠）。
+視覺方向以**普魯士藍圖 × 朱紅訊號 × 典藏紙本**為核心：深普魯士藍頂欄（3px 朱紅頂線）、藍圖格線首頁、紙本工作區、等寬字體的圖紙標註（kicker）、硬邊位移陰影、摺角卡片與三個智能體各自的語意色（朱紅／鈷藍／青綠）。
 
-- 設計代幣集中於 `public/css/tokens.css`（`--cobalt-*`、`--vermilion`、`--paper-*`、`--agent-aw/ca/av`、`--shadow-sheet` 等）；舊有 `--gold-*` 變數保留為鈷藍色階的別名，確保既有樣式一致。
-- 版面、元件、頁面樣式分層於 `public/css/layout.css`、`components.css`、`pages.css`；首頁專屬樣式與響應式規則獨立於 `public/css/landing.css`。
-- 品牌標記（`public/favicon.svg` 與 `public/js/app.js` 的 `BRAND_MARK`）為新的神廟立面徽記。
-- 首頁（`#/`）以「圖紙工坊 Drafting Atelier」為主題：中文與英文分別完整翻譯，包含藍圖格線英雄區（立面圖 SVG 與浮動統計）、三智能體描述、平台統計條（六格數字：學程、課程筆數、不重複課程、師資、系所介紹、畢業學分）、捲動講說（`#path`、FIG. 01 課程編織／FIG. 02 時空座標／FIG. 03 策劃圖紙，黏著圖板、三段步驟與進度條）、典藏紙本編輯文首（`.ed-drop` 首字下沉、`.ed-pull` 引言區塊、`.ed-sign` 署名與 `.ed-margin` 邊欄目錄）、六格 bento 能力圖（多模態檢索、關聯節點圖譜、串流式策劃書、免註冊立即體驗、AI 3D 平面圖、全球建築圖譜；NVIDIA NIM 與零依賴自架說明見 bento 引言而非獨立磚位），以及「準備好開始？」CTA 條。動畫皆自 `public/js/lib/motion.js` 以原生 Web Animations API 與 IntersectionObserver 實現，無外部依賴（CSP 不允許 CDN、無 GSAP），且尊重 `prefers-reduced-motion`（減動時元素即時顯示、數字直接寫入、過渡壓縮）。
+### 設計代幣與樣式分層
+
+| 檔案 | 內容 |
+|---|---|
+| `public/css/tokens.css` | 設計代幣：`--cobalt-*` 藍色階（100–800）、`--vermilion*` 朱紅、`--paper-*` 紙本色階（50–400）、`--agent-aw/ca/av` 三智能體語意色、`--shadow-sheet: 4px 4px 0`（硬邊位移陰影）等；`--shadow-2` 為 hover 的 6px 6px 0 位移。舊有 `--gold-*` 變數保留為鈷藍色階的別名，確保既有樣式一致 |
+| `public/css/layout.css` | 頂欄、頁尾、跳至內容連結等骨架；`.topbar` 以 3px 朱紅頂線開場 |
+| `public/css/components.css` | 按鈕、徽章、卡片、`table.data` 等共用元件 |
+| `public/css/pages.css` | 各頁面專屬樣式（圖譜、檢索、策劃、估價、班級模式、後台等） |
+| `public/css/landing.css` | 首頁專屬樣式與響應式規則（英雄區、捲動講說、編輯文首、bento） |
+
+摺角卡片以 `.agent-card::before` 的 45° 漸層（74px 方形、49%/50% 硬切）實現，hover 時陰影位移至 `7px 7px 0` 並帶語意色邊框。
+
+### 品牌標記
+
+`public/favicon.svg` 與 `public/js/app.js` 的 `BRAND_MARK` 為同一組神廟立面徽記（山形屋頂＋四柱＋基座朱紅橫帶）。
+
+### 首頁構成（`#/`，雙語完整翻譯）
+
+| 區塊 | 內容 |
+|---|---|
+| 藍圖格線英雄區 | 立面圖 SVG（`landing-art.js` 的 `BLUEPRINT`）、`.float-stat` 浮動統計卡、`FIG. 01` 圖紙標註 |
+| 三智能體描述 | `.agent-card` 摺角卡片 ×3（`awCard`／`caCard`／`avCard`），各掛 `--accent` 語意色 |
+| 平台統計條 | 六格數字（`data-stat` ＋ `countUp`）：學程、課程筆數、不重複課程、師資、系所介紹、畢業學分 |
+| 捲動講說（`#path`） | 黏著圖板（`.scrolly-plate`）＋三段步驟＋進度條；FIG. 01 課程編織／FIG. 02 時空座標／FIG. 03 策劃圖紙 |
+| 典藏紙本編輯文首 | `.ed-drop` 首字下沉、`.ed-pull` 引言區塊、`.ed-sign` 署名、`.ed-margin` 邊欄目錄 |
+| 六格 bento 能力圖 | 多模態檢索、關聯節點圖譜、串流式策劃書、免註冊立即體驗、AI 3D 平面圖、全球建築圖譜（NVIDIA NIM 與零依賴自架說明見 bento 引言，非獨立磚位） |
+| CTA 條 | 「準備好開始？」行動呼籲 |
+
+### 動畫
+
+`public/js/lib/motion.js` 以原生 Web Animations API（`el.animate`）與 IntersectionObserver 實現（浮動統計、捲動進度、`drawStrokes` 筆畫、`revealOnScroll`、`countUp`），無外部依賴（CSP 不允許 CDN、無 GSAP），並尊重 `prefers-reduced-motion`：減動時元素即時顯示、數字直接寫入、過渡壓縮。
 
 ---
 
