@@ -266,11 +266,11 @@ npm run start:env           # 以 node --env-file=.env 啟動
 - 內建技能唯讀：`PATCH`／`DELETE` 一律回傳 `404 MCP_SKILL_NOT_FOUND`，`POST /api/admin/mcp/skills` 不可使用相同 `id`（`409 MCP_SKILL_EXISTS`）。
 - **外掛技能**（後台「**MCP 技能**」分頁）：填寫 `id`（`^[a-z][a-z0-9_-]{1,40}$`）、名稱（繁中／英文）、說明、JSON-RPC 端點（`http(s)://`，不含帳密）與工具清單。工具清單可留空（允許呼叫任何工具）或填寫名稱／`{ name, description }`（每行或用逗號分隔）。
 - 「**測試**」會呼叫端點的 `tools/list`，列出工具並自動把發現的工具存回技能；之後呼叫只允許清單內的工具。
-- 呼叫端點：`POST /api/mcp/skills/:id/tools/:tool/invoke`（需登入，body `{ "arguments": { ... } }` 或 `{ "args": { ... } }`，每帳號每分鐘 60 次），伺服器以 JSON-RPC 2.0 送出 `tools/call`，回傳 `{ skill, tool, result, tookMs }`。停用的技能回傳 `403 MCP_SKILL_DISABLED`。
+- 呼叫端點：`POST /api/mcp/skills/:id/tools/:tool/invoke`（需登入，body `{ "arguments": { ... } }` 或 `{ "args": { ... } }`，每個 IP 每分鐘 60 次），伺服器以 JSON-RPC 2.0 送出 `tools/call`，回傳 `{ skill, tool, result, tookMs }`。停用的技能回傳 `403 MCP_SKILL_DISABLED`。
 - 公開目錄 `GET /api/mcp/skills` 只列出啟用中的技能與**端點主機**（`endpointHost`），不暴露完整端點 URL、建立者或時間；後台 `GET /api/admin/mcp` 才看得到完整設定。
 - **端點安全**：預設阻擋指向本機、私有網段、連結本地位址（loopback、`10/8`、`172.16/12`、`192.168/16`、`169.254/16`、`100.64/10`、`::1`、`*.localhost`、`*.internal`、`*.local` 等）的端點，回傳 `400 INVALID_MCP_ENDPOINT`；僅在受控內網或測試時以 `ARCHCORE_MCP_ALLOW_PRIVATE=1` 開放。逾時 15 秒。
 - 錯誤碼：`MCP_TIMEOUT`（504）、`MCP_UNREACHABLE`（502，無法連線）、`MCP_FAILED`（502，HTTP 錯誤或回應無法解析）、`MCP_ERROR`（502，JSON-RPC `error`）、`MCP_TOOL_NOT_FOUND`（404）、`MCP_SKILL_DISABLED`（403）。
-- 上限：50 個技能（含內建）、每個技能 40 個工具。持久化於 `<ARCHCORE_DATA_DIR>/mcp_skills.json`，重啟後保留。
+- 上限：50 個**外掛**技能（另含 2 個內建技能，不受此限）、每個技能 40 個工具。持久化於 `<ARCHCORE_DATA_DIR>/mcp_skills.json`，重啟後保留。
 - API（擁有者）：`GET /api/admin/mcp`、`POST /api/admin/mcp/skills`、`PATCH /api/admin/mcp/skills/:id`、`DELETE /api/admin/mcp/skills/:id`、`POST /api/admin/mcp/skills/:id/test`。
 
 ---
