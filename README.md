@@ -277,14 +277,14 @@ npm run start:env           # 以 node --env-file=.env 啟動
 
 ## 案例自動擴充 / Automatic case growth
 
-- **精選擴充池**：`data/case-pool.mjs` 內含 42 筆原創案例（`A001`–`A042`，繁中＋英文，例如西敏寺、聖保羅大教堂、圓廳別墅、廊香教堂、羅浮宮金字塔、寧波博物館、光之教堂…），全部通過 `validateCase` 檢核。
+- **精選擴充池**：`data/case-pool.mjs` 內含 121 筆原創案例（`A001`–`A121`，繁中＋英文；含 2026 年新增的室內設計 21 筆 A101–A121，例如西敏寺、聖保羅大教堂、圓廳別墅、廊香教堂、羅浮宮金字塔、寧波博物館、光之教堂、王大閎建國南路自宅室內、施洛德住宅室內…），全部通過 `validateCase` 檢核。
 - **定時成長**：排程器每 `ARCHCORE_AUTO_CASE_INTERVAL_MIN`（預設 1440 分鐘）自池中依序取下一筆加入館藏。新案例即時納入：中／英文檢索與篩選、案例詳情、程序生成圖像（每件 3 幅）、建築史知識圖譜節點、全球圖譜、統計數據。
-- **後台控制台**（`#/admin/stats` →「資料管理」分頁 →「案例自動擴充」卡片）：顯示運作狀態、目前案例總數、擴充池剩餘／總數、已自動新增數、下次與上次執行時間、最近新增清單，並提供「立即新增 1 筆／立即新增 3 筆」按鈕（`POST /api/admin/cases/auto`，body `{ "count": 1..n }`，僅擁有者）。
+- **後台控制台**（`#/admin/stats` →「資料管理」分頁 →「案例自動擴充」卡片）：顯示運作狀態、目前案例總數、擴充池剩餘／總數、已自動新增數、下次與上次執行時間、最近新增清單，並提供「立即新增 1 筆／立即新增 3 筆」按鈕（`POST /api/admin/cases/auto`，body `{ "count": 1–10 }`，超過以 10 夾限，僅擁有者）。
 - **持久化**：新增紀錄存於 `<ARCHCORE_DATA_DIR>/auto_cases.json`（`auto_cases` 狀態鍵）；原始資料檔不會被改寫，重啟後自動還原已加入的案例。容器部署請把資料卷掛載到資料目錄。
 - **池耗盡**：回傳 `409 POOL_EXHAUSTED`，介面停用新增按鈕。
 - **擴充方式**：在 `data/case-pool.mjs` 的 `CASE_POOL` 陣列附加新記錄並重啟。欄位：
   `id, name, en, type, scale, chapter, period, year, y0, y1（西元前為負）, country, place, lat, lon, arch, mat[], feat[], part[], desc, descEn, rec`，
-  可選 `countryEn, placeEn, archEn`。`id` 需符合 `A001` 格式且唯一；`type / scale / chapter / period / mat / feat / part / rec` 必須使用 `data/chapters.mjs` 定義的既有分類鍵。
+  可選 `countryEn, placeEn, archEn`，以及 DATA-01 出處欄位 `space_type, finishes[], colors[], source, license, verified_by, verified_at`（省略時由 `withProvenanceDefaults` 補預設值；室內設計章節需 `space_type`）。`id` 需符合 `A001` 格式且唯一；`type / scale / chapter / period / mat / feat / part / rec` 必須使用 `data/chapters.mjs` 定義的既有分類鍵。
 - **停用**：`ARCHCORE_AUTO_CASES=off`。
 
 ---
