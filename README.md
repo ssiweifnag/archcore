@@ -443,9 +443,9 @@ The same three steps apply in English: create the module file, list it in `index
 ## 技術架構 / Architecture
 
 - **後端**：Node.js 原生 `http` 伺服器（`server.mjs`＋`lib/`），自製路由器、靜態檔服務（`lib/static.mjs`：嚴格 CSP、`X-Frame-Options: DENY`、`nosniff`、權限政策；記憶體資產快取以 mtime／大小為鍵，Brotli／gzip 內容協商、強 ETag＋`If-None-Match`→304、`Vary: Accept-Encoding`）、JSON 檔持久化（`lib/store.mjs`）、scrypt 密碼與 HMAC 權杖（`lib/auth.mjs`）。
-- **前端**：原生 JavaScript 單頁應用（`public/`），雜湊路由（`#/path`）、自製 `h()` DOM 輔助與 i18n 字典（預設 `zh-Hant`，可切換 `en`），所有資源皆由本機提供。路由層級程式碼分割：`app.js` 只靜態載入殼層與首頁（`views/landing.js`），其餘 11 個頁面（含後台與各面板）由 `router.js` 的 `lazyRoute()` 於首次造訪時以動態 `import()` 載入，並沿用各頁面自身的路由 meta（權限守衛、標題、深色模式）。**多語系細節**：字典以 `addDict()` 分散於各頁面模組，繁中／英文鍵數完全對齊（各 1,194 鍵，由 `smoke-i18n` 持續把關；英文數量單位採 `{n} case|cases` 形式於 `t()` 中依 singular/plural 選行）；日期與數字依語言採用 `zh-TW`／`en-GB` 地區格式（`localeCode()`、`fmtNum()`、`fmtDate()`）；「標籤：」與「（括號）」由 `colon()`／`parens()` 依語言切換，英文介面不再出現全形標點；`<html lang>`、頁面標題、meta 說明、跳至內容連結與導覽區的無障礙標籤皆隨語言切換。
+- **前端**：原生 JavaScript 單頁應用（`public/`），雜湊路由（`#/path`）、自製 `h()` DOM 輔助與 i18n 字典（預設 `zh-Hant`，可切換 `en`），所有資源皆由本機提供。路由層級程式碼分割：`app.js` 只靜態載入殼層與首頁（`views/landing.js`），其餘 14 個路由（`about`、`feedback`、`login`、`home`、`search`、`planning`、`tools/climate`、`estimate`、`class`、`perf`、`zhizhu`、`cross-history`、`history`、`atlas`、`admin/stats`）由 `router.js` 的 `lazyRoute()` 於首次造訪時以動態 `import()` 載入，並沿用各頁面自身的路由 meta（權限守衛、標題、深色模式）。**多語系細節**：字典以 `addDict()` 分散於各頁面模組，繁中／英文鍵數完全對齊（各 1,650 鍵，由 `smoke-i18n` 持續把關；英文數量單位採 `{n} case|cases` 形式於 `t()` 中依 singular/plural 選行）；日期與數字依語言採用 `zh-TW`／`en-GB` 地區格式（`localeCode()`、`fmtNum()`、`fmtDate()`）；「標籤」與「括號」由 `colon()`／`parens()` 依語言切換，英文介面不再出現全形標點；`<html lang>`、頁面標題、meta 說明、跳至內容連結與導覽區的無障礙標籤皆隨語言切換。
 - **NVIDIA 模型接入（選用）**：`lib/nvidia.mjs` 以 OpenAI 相容的 Chat Completions 呼叫 NVIDIA NIM（支援 SSE 串流、非串流 JSON、`/models` 列表與連線測試，並遮蔽金鑰）；`lib/ai.mjs` 組裝各功能的提示詞、免責標語與圖集收尾，上游失敗時退回本地結果。
-- **營運後台**：`lib/admin-modules/registry.mjs` 提供模組註冊表，`lib/admin-modules/*-module.mjs` 各自掛載 `/api/admin/…` 路由（資料、外部連結、NVIDIA 設定、積分定價、搜尋、MCP 技能、課程、使用者、積分發放、日誌、備份、意見回饋）；`lib/runtime-settings.mjs` 保存後台設定（含只寫不讀的 NVIDIA／搜尋金鑰與積分定價），`lib/custom-cases.mjs`、`lib/links.mjs`、`lib/courses-overrides.mjs`、`lib/credit-grants.mjs`、`lib/backup.mjs` 分別管理自訂案例、對外連結、課程覆寫、積分發放（實際加點／沖回）與備份快照。前端由 `public/js/views/admin.js`（殼層、總覽、回饋）＋ `admin-cases.js`／`admin-links.js`／`admin-courses.js`／`admin-ai.js`／`admin-credits.js`／`admin-search.js`／`admin-mcp.js`／`admin-users.js`／`admin-grants.js`／`admin-logs.js`／`admin-backup.js`／`admin-modules.js` 面板組成。
+- **營運後台**：`lib/admin-modules/registry.mjs` 提供模組註冊表，`lib/admin-modules/*-module.mjs` 各自掛載 `/api/admin/…` 路由（資料、外部連結、NVIDIA 設定、積分定價、搜尋、MCP 技能、課程、造價行情、使用者、積分發放、日誌、備份、意見回饋）；`lib/runtime-settings.mjs` 保存後台設定（含只寫不讀的 NVIDIA／搜尋金鑰與積分定價），`lib/custom-cases.mjs`、`lib/links.mjs`、`lib/courses-overrides.mjs`、`lib/cost-rates.mjs`（每季行情覆寫與季度滾動）、`lib/credit-grants.mjs`、`lib/backup.mjs` 分別管理自訂案例、對外連結、課程覆寫、造價行情、積分發放（實際加點／沖回）與備份快照。前端由 `public/js/views/admin.js`（殼層、總覽、回饋）＋ `admin-cases.js`／`admin-links.js`／`admin-courses.js`／`admin-costs.js`／`admin-ai.js`／`admin-credits.js`／`admin-search.js`／`admin-mcp.js`／`admin-users.js`／`admin-grants.js`／`admin-logs.js`／`admin-backup.js`／`admin-modules.js` 面板組成。
 - **網路搜尋與 MCP**：`lib/websearch.mjs` 統一 DuckDuckGo（HTML 解析）、Wikipedia（MediaWiki API）與 Tavily／Brave／Serper／Bing 四種金鑰供應商（免金鑰者不需任何設定；金鑰只寫不讀）；`lib/mcp-skills.mjs` 管理內建工具（`archcore-fcu`、`archcore-cases`）與外掛 HTTP JSON-RPC MCP 技能（端點驗證、私有網段封鎖、`tools/list`、`tools/call`、逾時與錯誤碼），`lib/routes/mcp.mjs` 與 `lib/admin-modules/mcp-module.mjs` 提供公開目錄／呼叫與擁有者管理端點。
 - **可觀測性**：`lib/log.mjs` 結構化日誌（層級、分類、敏感欄位遮蔽、環形緩衝區、可選 JSON 輸出、單調累計的層級計數）＋ `lib/telemetry.mjs`：每個請求配發／延用 `X-Request-Id`、解析 W3C `traceparent`、量測耗時，寫入結構化 `http` 日誌（含 `reqId`、慢請求標記）並計入 Prometheus 指標與 OpenTelemetry span；後台「系統日誌」可即時檢視。詳見下方「效能與可觀測性」。
 - **健康檢查**：`/healthz`、`/readyz`、`/api/health`。
@@ -453,23 +453,30 @@ The same three steps apply in English: create the module file, list it in `index
 ```text
 archcore/
 ├── server.mjs               # 進入點：靜態檔＋API＋健康檢查＋排程啟動／優雅關閉
-├── package.json             # 零依賴；scripts: start / start:env / test / test:api / test:planning / test:nvidia / test:admin / test:observability / test:i18n / test:credits-mcp / perf:budget / perf:lighthouse
+├── package.json             # 零依賴；scripts: start / start:env / test* / qa / qa:static / qa:lh / perf:budget / perf:lighthouse
 ├── lib/
 │   ├── api.mjs              # 彙整路由模組（含後台模組路由註冊）
-│   ├── routes/              # public · auth · search · planning · agents · fcu · mcp · admin
-│   ├── admin-modules/       # 後台模組註冊表與內建模組（cases · links · nvidia · credits · search · mcp · courses · users · grants · logs · backup · feedback）
+│   ├── routes/              # public · auth · search · planning · agents · fcu · mcp · admin · site
+│   ├── admin-modules/       # 後台模組註冊表與內建模組（cases · links · nvidia · credits · search · mcp · courses · costs · users · grants · logs · backup · feedback）
 │   ├── library.mjs          # 案例庫索引、validateCase、addCase／removeCase（即時成長）
 │   ├── case-autogen.mjs     # 自動擴充排程器與狀態
+│   ├── case-research.mjs    # 後台「網路研究」草稿（搜尋＋擷取）
 │   ├── custom-cases.mjs     # 後台自訂案例（新增／移除／還原）
 │   ├── links.mjs            # 對外連結（公開端點僅回傳啟用項目）
 │   ├── runtime-settings.mjs # 後台設定儲存（NVIDIA 金鑰／模型／端點、搜尋供應商／金鑰、積分定價）
+│   ├── cost-rates.mjs       # 工程市場行情：115 項、季度滾動與覆寫（INT-06/EST/後台共用）
+│   ├── estimate.mjs         # 參數式概念估價（單價表、品質／基地係數、分項占比）
+│   ├── perf-budget.mjs      # Bundle 預算計算（CLI 與 /api/perf/budget 共用）
 │   ├── history.mjs          # 建築史知識圖譜＋問答
 │   ├── course-graph.mjs     # 課程知識圖譜
 │   ├── courses-overrides.mjs # 課程覆寫（新增／編輯／刪除、重要課程、還原）
-│   ├── planning*.mjs        # 策劃書生成（NDJSON 串流）
+│   ├── planning*.mjs        # 策劃書生成（NDJSON 串流）與內容詞彙（含室內詞彙）
+│   ├── drawings.mjs         # 概念圖（A-01–A-06）與行情節錄共用之圖面
+│   ├── floorplan*.mjs       # 3D 平面圖引擎與 GLTF 匯出（含房間排程 schedule）
 │   ├── nvidia.mjs           # NVIDIA NIM 供應器（Chat Completions 串流、狀態、連線測試）
 │   ├── ai.mjs               # 各功能提示詞與 NVIDIA→本地退回包裝
-│   ├── imaging.mjs          # 程序生成 SVG 圖像
+│   ├── imaging.mjs          # 程序生成 SVG 圖像與色彩板（INT-04 paletteColors）
+│   ├── encoding.mjs         # Brotli／gzip 編碼輔助
 │   ├── credit-grants.mjs    # 積分發放（實際加點／沖回餘額，夾在 0 以上）
 │   ├── websearch.mjs        # 網路搜尋（免金鑰 DuckDuckGo／Wikipedia；金鑰供應商 Tavily／Brave／Serper／Bing）
 │   ├── mcp-skills.mjs       # MCP 技能（內建 FCU／案例庫工具、外掛 JSON-RPC 端點、驗證與呼叫）
@@ -481,18 +488,20 @@ archcore/
 │   ├── http.mjs · static.mjs · store.mjs · util.mjs
 ├── data/
 │   ├── buildings.mjs        # 67 筆基礎案例（原創示範資料）
-│   ├── case-pool.mjs        # 42 筆精選擴充池（A001–A042）
+│   ├── case-pool.mjs        # 121 筆精選擴充池（A001–A121，含室內設計 21 筆）
 │   ├── chapters.mjs         # 章節、分類與特徵詞彙表
+│   ├── cost-rates.mjs       # 115 項工程市場行情（115 年第四季，後台可覆寫）
 │   ├── courses.mjs          # 內建課程資料（知築經緯已改用 lib/fcu.mjs 逢甲大學建築專業學院資料）
 │   └── runtime/             # 執行期 JSON 資料（不進版控／映像）
 ├── public/
 │   ├── index.html · favicon.svg
 │   ├── css/                 # tokens · layout · components · pages · landing · zhizhu
 │   └── js/                  # app · router · i18n · ui · views/ · components/ · lib/ · lib/motion.js（Web Animations + IntersectionObserver 動態，尊重 prefers-reduced-motion）
-│       └── views/           # 各頁面；後台為 admin.js 殼層＋admin-cases／links／courses／ai／credits／search／mcp／users／grants／logs／backup／modules 面板
-├── tests/                   # smoke-*（autocases · api · planning · nvidia · admin-console · observability · i18n · credits-mcp · floorplan · case-provenance · color-palette · estimate · class-mode 等；run-smoke.mjs 以暫存資料目錄代跑 smoke-api／smoke-planning，npm run qa 一鍵跑全套）
-├── scripts/perf-budget.mjs  # Bundle 預算與零外部依賴檢查（npm run perf:budget）
-├── scripts/qa-gate.mjs      # QA 品質閘門：語法／金鑰／授權／i18n／a11y／行動版／預算／完整測試（npm run qa）
+│       ├── lib/             # climate.js · class-plan.js · world-land.js · features.js · motion.js
+│       └── views/           # 各頁面（含 estimate · class · perf · climate）；後台為 admin.js 殼層＋admin-cases／costs／links／courses／ai／credits／search／mcp／users／grants／logs／backup／modules 面板
+├── tests/                   # smoke-*（api · planning · autocases · admin-console · nvidia · observability · credits-mcp · i18n · floorplan · case-provenance · color-palette · estimate · class-mode · cost-rates · perf-budget · climate · climate-utils · site；run-smoke.mjs 以暫存資料目錄代跑 smoke-api／smoke-planning，npm run qa 一鍵跑全套）
+├── scripts/perf-budget.mjs  # Bundle 預算與零外部依賴檢查（npm run perf:budget；計算本體在 lib/perf-budget.mjs）
+├── scripts/qa-gate.mjs      # QA 品質閘門：語法／金鑰／授權／i18n／a11y／行動版／預算／Lighthouse／完整測試（npm run qa）
 ├── lighthouserc.json        # Lighthouse CI 設定（npm run perf:lighthouse）
 ├── Dockerfile · docker-compose.yml · .dockerignore
 ├── render.yaml · fly.toml · Procfile
