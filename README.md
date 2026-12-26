@@ -299,6 +299,7 @@ npm run start:env           # 以 node --env-file=.env 啟動
 | **資料管理** | ① 案例自動擴充（狀態與手動新增）；② **自訂案例表單**：線上新增自己的建築案例，儲存後**立即**納入中英文檢索、案例詳情、程序生成圖像、歷史知識圖譜、全球圖譜與統計；③ 自訂案例清單，可逐筆移除 | Data — auto growth plus owner-authored **custom cases** (indexed immediately; removable) |
 | **外部連結** | 新增／編輯／刪除對外連結（繁中＋英文標題與說明、排序、啟用／停用）。**啟用中的連結會顯示在公開的「關於平台」頁**「外部資源」區塊 | External links — owner-managed links shown publicly on the About page |
 | **知築經緯課程** | 新增／編輯／刪除課程、星號切換重要課程、**匯出／整批匯入課程 JSON**、還原內建培養方案；變更**即時**反映在課程總覽、知識圖譜與課程問答 | Curriculum — add, edit, delete and bulk export/import courses, curate key courses, restore the built-in programme |
+| **造價行情** | 維護 115 項工程市場行情表：編輯各項單價區間與備註、更新季度名稱／資料日期／來源，「開始新季度」把本季價格滾入上季欄位；公開估價頁與策劃書即時引用，並可匯出 CSV | Cost rates — maintain the quarterly market-rate table, roll quarters, export CSV |
 | **NVIDIA 模型** | 狀態與連線測試、可用模型清單、**後台設定 API 金鑰／模型／端點**與清除金鑰 | NVIDIA model — status, connection test, model list, dashboard-managed API key |
 | **網路搜尋** | 搜尋供應商狀態（免金鑰 DuckDuckGo／Wikipedia 或 Tavily／Brave／Serper／Bing）、切換供應商、儲存／清除金鑰（只寫不讀）、覆寫端點、「測試搜尋」 | Web search — keyless or keyed providers, key is write-only |
 | **MCP 技能** | 內建技能清單（逢甲大學建築專業學院資料、建築案例庫檢索）、新增／編輯／停用／刪除外部 HTTP MCP 技能、「測試」呼叫 `tools/list` 探索工具 | MCP skills — built-in tools plus external JSON-RPC skills |
@@ -316,6 +317,7 @@ npm run start:env           # 以 node --env-file=.env 啟動
 - 案例編號可留空（自動配號 `C001` 起）或自訂（大寫字母＋3 位數字，如 `C012`）；與既有編號重複回傳 `409 CASE_EXISTS`，欄位錯誤回傳 `400 INVALID_CASE` 並在提示中說明原因。
 - 只有**在此處新增的自訂案例可以移除**；內建案例與自動擴充的案例不受影響（刪除回傳 `404 CASE_NOT_FOUND`）。
 - 持久化：`<ARCHCORE_DATA_DIR>/custom_cases.json`，重啟後自動還原（啟動日誌會標示 `N custom`）。上限 500 筆（超出回傳 `409 CASE_LIMIT`）。
+- API 亦接受 DATA-01 出處欄位（`space_type`、`finishes[]`、`colors[]`、`source`、`license`、`verified_by`／`verified_at`；選填，省略時由 `withProvenanceDefaults` 補預設值，室內設計章節需 `space_type`）——表單未公開這些欄位，可經 API 呼叫使用。
 - API（擁有者）：`GET /api/admin/cases/custom`（清單＋分類選項 schema）、`POST /api/admin/cases/custom`、`DELETE /api/admin/cases/custom/:id`。
 
 ### 外部連結 / External links
