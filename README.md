@@ -415,7 +415,7 @@ The same three steps apply in English: create the module file, list it in `index
 | `public/css/tokens.css` | 設計代幣：`--cobalt-*` 藍色階（100–800）、`--vermilion*` 朱紅、`--paper-*` 紙本色階（50–400）、`--agent-aw/ca/av` 三智能體語意色、`--shadow-sheet: 4px 4px 0`（硬邊位移陰影）等；`--shadow-2` 為 hover 的 6px 6px 0 位移。舊有 `--gold-*` 變數保留為鈷藍色階的別名，確保既有樣式一致 |
 | `public/css/layout.css` | 頂欄、頁尾、跳至內容連結等骨架；`.topbar` 以 3px 朱紅頂線開場 |
 | `public/css/components.css` | 按鈕、徽章、卡片、`table.data` 等共用元件 |
-| `public/css/pages.css` | 各頁面專屬樣式（圖譜、檢索、策劃、估價、班級模式、後台等） |
+| `public/css/pages.css` | 各頁面專屬樣式（圖譜、檢索、策劃、估價、班級模式、載量儀表板、後台等） |
 | `public/css/landing.css` | 首頁專屬樣式與響應式規則（英雄區、捲動講說、編輯文首、bento） |
 
 摺角卡片以 `.agent-card::before` 的 45° 漸層（74px 方形、49%/50% 硬切）實現，hover 時陰影位移至 `7px 7px 0` 並帶語意色邊框。
@@ -435,6 +435,15 @@ The same three steps apply in English: create the module file, list it in `index
 | 典藏紙本編輯文首 | `.ed-drop` 首字下沉、`.ed-pull` 引言區塊、`.ed-sign` 署名、`.ed-margin` 邊欄目錄 |
 | 六格 bento 能力圖 | 多模態檢索、關聯節點圖譜、串流式策劃書、免註冊立即體驗、AI 3D 平面圖、全球建築圖譜（NVIDIA NIM 與零依賴自架說明見 bento 引言，非獨立磚位） |
 | CTA 條 | 「準備好開始？」行動呼籲 |
+
+### 工具頁與資料表樣語彙
+
+估價、班級模式、載量儀表板與後台各面板共用同一組「圖紙工作區」語彙，避免每頁各造一份樣式：
+
+- **`table.data`（components.css）**是全站唯一的基本資料表：等寬對齊數字（`.num`）、紙色表頭、細分隔線。估價頁行情表／分項表、班級模式課程表、載量儀表板預算列、後台各面板都沿用 `table.data`，僅以頁面級類別做最小覆寫（如 `.cls-table` 加邊框圓角）。
+- **紙本卡片工作區**：工具頁（`climate`／`estimate`／`class`／`perf`）皆以「白卡＋`--line-strong` 邊框＋`--shadow-sheet` 硬邊陰影」承載內容，卡片頂緣帶 3px 語意色頂線（如 `.demo-controls`、`.es-form` 的朱紅頂線）。
+- **導覽圓點語意色**：`.nav-dot` 預設朱紅（知築經緯 `d1`）、鈷藍（時空鑑築／全球圖譜／載量 `d2`）、青綠（繪真見築 `d3`），讓每個主項目的歸屬一眼可辨。
+- **市場行情參考表**（估價頁）與**班級模式課程表**的「上季／本季」對比欄、`badge-info`／`badge-gold` 必選修徽章、以及 `.swatch` 色彩板（圖譜詳情）共用同一套 badge／色票語言。
 
 ### 動畫
 
