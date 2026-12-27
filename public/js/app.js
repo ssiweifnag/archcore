@@ -53,7 +53,8 @@ function navItems() {
     { href: "/zhizhu", label: t("nav.aw"), active: inGroup(["/zhizhu"]), dot: "d1" },
     { href: "/cross-history", label: t("nav.ca"), active: inGroup(["/cross-history", "/history"]), dot: "d2" },
     { href: "/atlas", label: t("nav.atlas"), active: inGroup(["/atlas"]), dot: "d2" },
-    { href: "/home", label: t("nav.av"), active: inGroup(["/home", "/search", "/planning", "/tools", "/estimate", "/class"]), dot: "d3" }
+    { href: "/home", label: t("nav.av"), active: inGroup(["/home", "/search", "/planning", "/tools", "/estimate", "/class"]), dot: "d3" },
+    { href: "/perf", label: t("nav.perf"), active: inGroup(["/perf"]), dot: "d2" }
   ];
 }
 
