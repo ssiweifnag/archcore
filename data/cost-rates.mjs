@@ -153,8 +153,8 @@ export const COST_RATE_SECTIONS = Object.freeze([
     en: "MEP & equipment",
     items: [
       { id: "me-01", no: 1, name: "水電工程", unit: "建坪", previous: "25000-28000", current: "25000-28000", note: "大樓建案，材料及做法不同差價很大" },
-      { id: "me-02", no: 2, name: "消防工程", unit: "建坪", previous: "3500-4000", current: "3500-4000", note: "大樓E化設備規劃不同價格落差大 銀級+1000元／坪" },
-      { id: "me-03", no: 3, name: "弱電工程", unit: "建坪", previous: "2000-3000", current: "2000-3000" },
+      { id: "me-02", no: 2, name: "弱電工程", unit: "建坪", previous: "3500-4000", current: "3500-4000", note: "大樓E化設備規劃不同價格落差大 銀級+1000元／坪" },
+      { id: "me-03", no: 3, name: "消防工程", unit: "建坪", previous: "2000-3000", current: "2000-3000" },
       { id: "me-04", no: 4, name: "電梯工程", unit: "台", previous: "145-190萬", current: "145-190萬", note: "19停15人份105M/MIN 標準車箱" },
       { id: "me-05", no: 5, name: "電梯工程", unit: "台", previous: "260-300萬", current: "260-300萬", note: "28停15人份150M/MIN 標準車箱" }
     ]
