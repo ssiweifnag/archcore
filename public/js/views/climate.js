@@ -180,15 +180,27 @@ function renderClimate(ctx) {
     lat.input.value = s.lat; lon.input.value = s.lon; tz.input.value = s.tz;
     s.rain.forEach((mm, i) => { rain[i].input.value = mm; });
     updateSun(); updateRain();
+    syncSiteState();
   });
   // Hand-edited coordinates no longer describe the chosen city.
   for (const f of [lat, lon, tz]) f.input.addEventListener("input", () => { city.input.value = "custom"; updateSun(); });
+  // Weather and the map follow hand-typed coordinates, debounced to spare the rate limit.
+  let siteSyncTimer = 0;
+  for (const f of [lat, lon]) f.input.addEventListener("input", () => {
+    clearTimeout(siteSyncTimer);
+    siteSyncTimer = setTimeout(syncSiteState, 800);
+  });
   for (const el of [date, hour, facade.input, win.input]) el.addEventListener("input", updateSun);
   for (const f of [area, coeff, tank, people, per, other, week, ...rain]) f.input.addEventListener("input", updateRain);
 
   // ---- Location panel (v2) ----
   const locationPanel = h("div", { class: "cl-location" });
   let siteState = { lat: lat.read(), lon: lon.read() };
+  function syncSiteState() {
+    siteState = { lat: lat.read(), lon: lon.read() };
+    updateMapEmbed();
+    fetchWeather();
+  }
 
   function renderLocation() {
     const [latVal, lonVal] = [siteState.lat, siteState.lon];
@@ -239,7 +251,11 @@ function renderClimate(ctx) {
     if (mapKey === null) {
       try { mapKey = (await get("/api/site/map")).key || ""; } catch { mapKey = ""; }
     }
-    if (!mapKey) return; // no Embed key: leave the frame blank instead of a broken URL
+    if (!mapKey) { // no Embed key: show why instead of a blank frame
+      const wrap = frame.parentElement;
+      if (wrap) wrap.replaceChildren(h("p", { class: "tiny muted", role: "note" }, t("cl.mapNoKey")));
+      return;
+    }
     const { lat, lon } = siteState;
     frame.src = `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(mapKey)}&q=${lat},${lon}&zoom=16&maptype=satellite`;
   }
