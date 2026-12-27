@@ -213,7 +213,7 @@ function renderClimate(ctx) {
         h("button", { class: "btn", type: "button", onclick: handlePaste }, t("cl.gmaps"))
       ),
       h("div", { class: "cl-map-wrap" },
-        h("iframe", { class: "cl-map", id: "cl-gmaps", src: "", allowFullscreen: true, loading: "lazy", referrerPolicy: "no-referrer-when-downgrade", title: t("cl.map") })
+        h("iframe", { class: "cl-map", id: "cl-gmaps", src: "", allowFullscreen: true, loading: "lazy", referrerPolicy: "strict-origin-when-cross-origin", title: t("cl.map") })
       ),
       h("div", { class: "cl-weather", id: "cl-weather", role: "region", "aria-label": t("cl.weather") },
         h("p", { class: "tiny muted" }, t("cl.wNote"))
@@ -251,9 +251,12 @@ function renderClimate(ctx) {
     if (mapKey === null) {
       try { mapKey = (await get("/api/site/map")).key || ""; } catch { mapKey = ""; }
     }
-    if (!mapKey) { // no Embed key: show why instead of a blank frame
+    if (!mapKey) { // no Embed key: keyless embed on the same www.google.com frame host
+      frame.src = `https://www.google.com/maps?q=${siteState.lat},${siteState.lon}&z=16&t=k&output=embed`;
       const wrap = frame.parentElement;
-      if (wrap) wrap.replaceChildren(h("p", { class: "tiny muted", role: "note" }, t("cl.mapNoKey")));
+      if (wrap && !wrap.querySelector(".cl-map-note")) {
+        wrap.append(h("p", { class: "tiny muted cl-map-note" }, t("cl.mapKeyless")));
+      }
       return;
     }
     const { lat, lon } = siteState;
@@ -265,7 +268,7 @@ function renderClimate(ctx) {
     if (!wrap) return;
     const { lat, lon } = siteState;
     try {
-      const data = await get(`/api/site/weather?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
+      const data = await get(`/api/site/weather?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&tz=${encodeURIComponent(String(tz.input.value || 0))}`);
       renderWeather(data);
     } catch {
       wrap.replaceChildren(h("p", { class: "form-error", role: "alert" }, t("cl.wFail")));

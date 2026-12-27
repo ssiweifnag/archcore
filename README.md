@@ -151,8 +151,8 @@ npm run start:env           # 以 node --env-file=.env 啟動
 
 | 變數 | 預設 | 說明 |
 |---|---|---|
-| `GOOGLE_MAPS_EMBED_KEY` | （空） | Google Maps 嵌入金鑰，經 `GET /api/site/map` 回傳給前端；留空則地圖區塊不顯示嵌入式地圖 |
-| `ARCHCORE_WEATHER_URL` | `https://api.open-meteo.com/v1/forecast` | 天氣端點覆寫（自架或測試替身） |
+| `GOOGLE_MAPS_EMBED_KEY` | （空） | Google Maps Embed API 金鑰，經 `GET /api/site/map` 回傳給前端；留空時前端改用免金鑰嵌入，設定後升級為官方 Maps Embed API |
+| `ARCHCORE_WEATHER_URL` | `https://api.open-meteo.com/v1/forecast` | 天氣端點覆寫（自架或測試替身）；未設定時依序嘗試 Open-Meteo，失敗再退回 met.no |
 | `ARCHCORE_MCP_ALLOW_PRIVATE` | `0` | 設為 `1` 才允許外掛 MCP 技能指向本機／私有網段（僅供內部／測試；公開部署請保持關閉以防 SSRF） |
 
 ### 測試與工具（僅供開發）
@@ -546,7 +546,7 @@ archcore/
 | 市場行情 | `GET /api/costs/rates`（115 項工程市場行情，後台編輯即時反映）、`GET /api/costs/rates.csv`（UTF-8 BOM＋跳脫欄位，Excel 可直接開啟） |
 | 外部連結 | `GET /api/links`（僅啟用項目，後台維護） |
 | AI 模型狀態 | `GET /api/ai/status`（公開摘要：是否啟用、引擎、模型） |
-| 氣候工具 | `GET /api/site/map`（`GOOGLE_MAPS_EMBED_KEY`）、`GET /api/site/weather`（座標驗證與快取，限流） |
+| 氣候工具 | `GET /api/site/map`（`GOOGLE_MAPS_EMBED_KEY`）、`GET /api/site/weather`（座標驗證與快取，限流；Open-Meteo 失敗退回 met.no，`tz` 參數供分日） |
 | 載量儀表板 | `GET /api/perf/budget`（bundle 預算、公開／後台分組與各路由額外下載；伺服器即時量測並快取 10 分鐘） |
 
 **檢索與問答**
